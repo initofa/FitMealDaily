@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="theme-color" content="#244B3C">
+    <title>@yield('title', 'Beranda') - {{ config('fitmeal.nama', 'FitMeal Daily') }}</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/favicon.png') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    @if(file_exists(public_path('hot')) || file_exists(public_path('build/manifest.json')))
+        @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @endif
+    <link rel="stylesheet" href="{{ asset('css/fitmeal.css') }}?v=26">
+    <link rel="stylesheet" href="{{ asset('css/landing.css') }}?v=26">
+    <link rel="stylesheet" href="{{ asset('css/fitmeal-ui.css') }}?v=27">
+    <style>
+        /* Navbar Kapsul Mengambang (Guest & Login Pelanggan / Dapur) */
+        .fm-float-nav-wrap {
+            position: fixed;
+            top: 14px;
+            left: 0;
+            right: 0;
+            z-index: 120;
+            padding: 0 16px;
+            pointer-events: none;
+        }
+
+        .fm-float-nav {
+            pointer-events: auto;
+            max-width: 1120px;
+            margin: 0 auto;
+            height: 60px;
+            padding: 0 14px;
+            border-radius: 999px;
+            background: rgba(251, 244, 228, 0.94);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(19, 98, 34, 0.18);
+            box-shadow: 0 14px 34px rgba(7, 38, 13, 0.24);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+        }
+
+        .fm-nav-brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+            color: #136222;
+            font-weight: 800;
+            font-size: 16px;
+            letter-spacing: -0.02em;
+            flex-shrink: 0;
+        }
+
+        .fm-nav-brand img {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            object-fit: cover;
+            background: #ffffff;
+            padding: 2px;
+            display: block;
+            flex-shrink: 0;
+            box-shadow: inset 0 0 0 2px #f7bd53;
+        }
+
+        .fm-nav-links {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .fm-nav-links a {
+            text-decoration: none;
+            color: #526856;
+            font-size: 13px;
+            font-weight: 600;
+            padding: 7px 14px;
+            border-radius: 999px;
+            transition: color 0.18s ease, background 0.18s ease;
+        }
+
+        .fm-nav-links a:hover,
+        .fm-nav-links a.is-current {
+            color: #136222;
+            background: rgba(94, 163, 97, 0.2);
+        }
+
+        @media (max-width: 820px) {
+            .fm-nav-links {
+                display: none;
+            }
+        }
+
+        .fm-nav-auth {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .fm-nav-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            min-height: 38px;
+            padding: 7px 15px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: 700;
+            text-decoration: none;
+            border: 1px solid transparent;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.18s ease;
+        }
+
+        .fm-nav-btn:hover {
+            transform: translateY(-1px);
+        }
+
+        .fm-nav-btn-outline {
+            background: transparent;
+            color: #136222;
+            border-color: rgba(19, 98, 34, 0.28);
+        }
+
+        .fm-nav-btn-outline:hover {
+            background: rgba(94, 163, 97, 0.2);
+            border-color: #136222;
+        }
+
+        .fm-nav-btn-accent {
+            background: #f7bd53;
+            color: #1e3322;
+        }
+
+        .fm-nav-btn-accent:hover {
+            background: #e5a536;
+        }
+
+        .fm-floating-dock {
+            position: fixed;
+            left: 14px;
+            right: 14px;
+            bottom: 14px;
+            z-index: 120;
+            min-height: 62px;
+            padding: 4px 6px;
+            border-radius: 999px;
+            background: rgba(255, 253, 248, 0.96);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(19, 98, 34, 0.18);
+            box-shadow: 0 12px 30px rgba(7, 38, 13, 0.22);
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            align-items: center;
+        }
+
+        @media (min-width: 821px) {
+            .fm-floating-dock {
+                display: none;
+            }
+        }
+
+        .fm-floating-dock a {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            text-decoration: none;
+            font-size: 10.5px;
+            font-weight: 700;
+            line-height: 1.1;
+            color: #526856;
+            min-height: 50px;
+            padding: 4px 2px;
+            border-radius: 18px;
+            transition: background 0.18s ease, color 0.18s ease;
+        }
+
+        .fm-floating-dock a:hover,
+        .fm-floating-dock a.is-current {
+            color: #136222;
+            background: rgba(94, 163, 97, 0.2);
+        }
+
+        html,
+        body {
+            margin-bottom: 0 !important;
+            padding-bottom: 0 !important;
+            overflow-x: clip;
+        }
+
+        body.has-float-nav {
+            display: flex;
+            flex-direction: column;
+            min-height: 100svh;
+            padding-bottom: 0 !important;
+            margin-bottom: 0 !important;
+        }
+
+        body.has-float-nav main.page {
+            flex: 1 0 auto;
+            padding-top: 84px;
+            padding-bottom: 0 !important;
+            margin-bottom: 0 !important;
+        }
+
+        body.has-float-nav.is-home-full main.page {
+            max-width: none;
+            width: 100%;
+            padding-left: 0;
+            padding-right: 0;
+            padding-top: 0;
+            padding-bottom: 0 !important;
+            margin: 0 !important;
+        }
+
+        /* ================= FOOTER MENTOK BAWAH (HANYA BERANDA) ================= */
+        .fm-footer {
+            position: relative;
+            width: 100%;
+            flex-shrink: 0;
+            margin-top: auto;
+            margin-bottom: 0 !important;
+            background:
+                radial-gradient(circle at 88% 12%, rgba(247, 189, 83, 0.14), transparent 42%),
+                linear-gradient(180deg, #0b3614 0%, #07260d 100%);
+            color: #fbf4e4;
+            border-top: 3px solid #f7bd53;
+            padding: 48px 0 24px;
+            box-shadow: 0 -14px 36px rgba(7, 38, 13, 0.16);
+        }
+
+        @media (max-width: 820px) {
+            .fm-footer {
+                padding-bottom: 84px;
+            }
+        }
+
+        .fm-footer-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.45fr) repeat(2, minmax(0, 1fr));
+            gap: 32px;
+            padding-bottom: 28px;
+            border-bottom: 1px solid rgba(251, 244, 228, 0.14);
+        }
+
+        @media (max-width: 768px) {
+            .fm-footer-grid {
+                grid-template-columns: minmax(0, 1fr);
+                gap: 24px;
+            }
+        }
+
+        .fm-footer-brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+            font-size: 18px;
+            font-weight: 800;
+            color: #fbf4e4;
+            letter-spacing: -0.02em;
+        }
+
+        .fm-footer-brand img {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            object-fit: cover;
+            background: #ffffff;
+            padding: 2px;
+            box-shadow: inset 0 0 0 2px #f7bd53;
+        }
+
+        .fm-footer h4 {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 11.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.14em;
+            color: #f7bd53;
+            margin-bottom: 14px;
+        }
+
+        .fm-footer p {
+            display: block;
+            font-size: 13.5px;
+            line-height: 1.65;
+            color: #cbe2cf;
+            max-width: 36ch;
+            margin-bottom: 0;
+        }
+
+        .fm-footer-links {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .fm-footer a {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            width: fit-content;
+            font-size: 13.5px;
+            font-weight: 500;
+            color: rgba(251, 244, 228, 0.85);
+            text-decoration: none;
+            transition: color 0.2s ease, transform 0.2s ease;
+        }
+
+        .fm-footer a:hover {
+            color: #f7bd53;
+            transform: translateX(4px);
+        }
+
+        .fm-footer-base {
+            padding-top: 18px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            font-size: 12.5px;
+            color: rgba(203, 226, 207, 0.84);
+        }
+
+        .fm-footer-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 12px;
+            border-radius: 999px;
+            background: rgba(247, 189, 83, 0.14);
+            border: 1px solid rgba(247, 189, 83, 0.32);
+            color: #f7bd53;
+            font-weight: 700;
+            font-size: 11.5px;
+        }
+
+        /* ================= MODAL KONFIRMASI KELUAR AKUN (MERAH) ================= */
+        .fm-logout-popup {
+            border-radius: 26px !important;
+            background: #fbf6ee !important;
+            padding: 26px 24px 24px !important;
+            box-shadow: 0 22px 48px rgba(15, 23, 18, 0.26) !important;
+        }
+
+        .fm-logout-icon {
+            width: 68px !important;
+            height: 68px !important;
+            margin: 0 auto 14px !important;
+            border-radius: 999px !important;
+            background: #fdecec !important;
+            border: none !important;
+            color: #c8232c !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+        }
+
+        .fm-logout-icon .swal2-icon-content {
+            font-size: 36px !important;
+            font-weight: 800 !important;
+            color: #c8232c !important;
+        }
+
+        .fm-logout-title {
+            font-size: 20px !important;
+            font-weight: 800 !important;
+            color: #18221b !important;
+            margin: 0 0 6px !important;
+        }
+
+        .fm-logout-text {
+            font-size: 13.5px !important;
+            color: #526358 !important;
+            margin: 0 0 20px !important;
+        }
+
+        .fm-logout-actions {
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 12px !important;
+            width: 100% !important;
+            margin: 0 !important;
+        }
+
+        .fm-logout-cancel {
+            width: 100% !important;
+            height: 44px !important;
+            border-radius: 999px !important;
+            background: #ffffff !important;
+            color: #1e3322 !important;
+            border: 1.5px solid rgba(25, 110, 45, 0.28) !important;
+            font-size: 14px !important;
+            font-weight: 700 !important;
+            cursor: pointer !important;
+        }
+
+        .fm-logout-confirm {
+            width: 100% !important;
+            height: 44px !important;
+            border-radius: 999px !important;
+            background: #c8232c !important;
+            color: #ffffff !important;
+            border: none !important;
+            font-size: 14px !important;
+            font-weight: 700 !important;
+            cursor: pointer !important;
+            box-shadow: 0 8px 18px rgba(200, 35, 44, 0.28) !important;
+        }
+
+        .fm-logout-confirm:hover {
+            background: #a91b23 !important;
+        }
+    </style>
+    @stack('styles')
+    @stack('head')
+</head>
+@php
+    $user        = auth()->user();
+    $isAdmin     = $user && $user->isAdmin();
+    $isDapur     = $user && $user->isDapur();
+    $isPelanggan = $user && !$isAdmin && !$isDapur;
+    $isHomeRoute = request()->routeIs('home');
+
+    $bodyClasses = [];
+    if ($isAdmin) {
+        $bodyClasses[] = 'is-admin';
+    } else {
+        $bodyClasses[] = 'has-float-nav';
+        if ($isDapur) $bodyClasses[] = 'is-dapur';
+        if ($isPelanggan) $bodyClasses[] = 'is-pelanggan';
+        if ($isHomeRoute) $bodyClasses[] = 'is-home-full';
+    }
+
+    $logout = 'data-confirm="Yakin ingin keluar?" data-confirm-text="Anda perlu masuk lagi untuk memakai ' . e(config('fitmeal.nama', 'FitMeal Daily')) . '." data-confirm-ok="Ya, keluar"';
+@endphp
+<body class="{{ implode(' ', $bodyClasses) }}">
+
+@if($isAdmin)
+    @php
+        $nav = [
+            'Operasional' => [
+                ['admin.dashboard', 'Dashboard', 'admin.dashboard', 'home'],
+                ['admin.pesanan.index', 'Pesanan', 'admin.pesanan.*', 'package'],
+                ['admin.produksi', 'Produksi harian', 'admin.produksi', 'flame'],
+                ['admin.pembayaran.index', 'Pembayaran', 'admin.pembayaran.*', 'wallet'],
+                ['admin.pelanggan.index', 'Pelanggan', 'admin.pelanggan.*', 'users'],
+            ],
+            'Katalog' => [
+                ['admin.paket.index', 'Paket katering', 'admin.paket.*', 'utensils'],
+                ['admin.menu.index', 'Menu & resep', 'admin.menu.*', 'book'],
+                ['admin.kategori.index', 'Kategori diet', 'admin.kategori.*', 'list'],
+                ['admin.opsi.index', 'Opsi kustomisasi', 'admin.opsi.*', 'cog'],
+                ['admin.diskon.index', 'Diskon dan promo', 'admin.diskon.*', 'tag'],
+            ],
+            'Keuangan' => [
+                ['admin.pengeluaran.index', 'Pengeluaran', 'admin.pengeluaran.*', 'receipt'],
+                ['admin.kategori-pengeluaran.index', 'Kategori biaya', 'admin.kategori-pengeluaran.*', 'list'],
+                ['admin.laporan', 'Laporan keuangan', 'admin.laporan', 'chart'],
+            ],
+            'Pengaturan' => [
+                ['admin.dapur.index', 'Akun dapur', 'admin.dapur.*', 'user'],
+            ],
+        ];
+    @endphp
+    <div class="admin">
+        <div class="admin-top noprint">
+            <button type="button" aria-label="Buka menu" onclick="document.getElementById('side').classList.add('open');document.getElementById('scrim').hidden=false"><x-icon name="menu" :size="24" /></button>
+            <a href="{{ route('admin.dashboard') }}" class="brand"><img src="{{ asset('images/logo-96.png') }}" alt=""><span>{{ config('fitmeal.nama') }}</span></a>
+        </div>
+        <div id="scrim" class="scrim noprint" hidden onclick="this.hidden=true;document.getElementById('side').classList.remove('open')"></div>
+
+        <aside id="side" class="side noprint">
+            <div class="panel">
+                <div class="top">
+                    <a href="{{ route('admin.dashboard') }}" class="brand"><img src="{{ asset('images/logo-96.png') }}" alt=""><span>{{ config('fitmeal.nama') }}</span></a>
+                    <button type="button" id="side-toggle" class="tog m-only" aria-label="Tutup menu">
+                        <x-icon name="x" :size="18" />
+                    </button>
+                </div>
+                <nav>
+                    @foreach($nav as $grup => $items)
+                        <div class="grp">{{ $grup }}</div>
+                        @foreach($items as [$rute, $label, $pola, $ikon])
+                            <a href="{{ route($rute) }}" class="{{ request()->routeIs($pola) ? 'on' : '' }}" title="{{ $label }}"><span class="ico"><x-icon :name="$ikon" :size="19" /></span><span class="lbl">{{ $label }}</span></a>
+                        @endforeach
+                    @endforeach
+                </nav>
+                <div class="foot">
+                    <a href="{{ route('profile.edit') }}" class="me" title="Email dan password">
+                        <span class="av">{{ strtoupper(mb_substr($user->name, 0, 1)) }}</span>
+                        <div class="lbl" style="min-width:0">{{ \Illuminate\Support\Str::limit($user->name, 18) }}<small>Admin</small></div>
+                    </a>
+                    <form method="POST" action="{{ route('logout') }}" {!! $logout !!}>
+                        @csrf
+                        <button title="Keluar"><span class="ico"><x-icon name="logout" :size="19" /></span><span class="lbl">Keluar</span></button>
+                    </form>
+                </div>
+            </div>
+        </aside>
+
+        <main class="main">
+            @include('layouts.flash')
+            @yield('content')
+        </main>
+    </div>
+
+@elseif($isPelanggan)
+    @php
+        $onBeranda = request()->routeIs('home');
+        $onKatalog = request()->routeIs('katalog.*', 'checkout.*');
+        $onPesanan = request()->routeIs('pesanan.*', 'struk.*');
+        $onProfil  = request()->routeIs('akun.*', 'profile.*');
+    @endphp
+    <div class="fm-float-nav-wrap noprint">
+        <header class="fm-float-nav" id="fmFloatNav">
+            <a href="{{ route('home') }}" class="fm-nav-brand" aria-label="{{ config('fitmeal.nama', 'FitMeal Daily') }}">
+                <img
+                    src="{{ asset('images/favicon.png') }}"
+                    alt="{{ config('fitmeal.nama', 'FitMeal Daily') }} Logo"
+                    onerror="this.style.display='none'"
+                >
+                <span>FitMeal Daily</span>
+            </a>
+
+            <nav class="fm-nav-links" aria-label="Navigasi pelanggan">
+                <a href="{{ route('home') }}" class="{{ $onBeranda ? 'is-current' : '' }}">Beranda</a>
+                <a href="{{ route('katalog.index') }}" class="{{ $onKatalog ? 'is-current' : '' }}">Katalog</a>
+                <a href="{{ route('pesanan.index') }}" class="{{ $onPesanan ? 'is-current' : '' }}">Pesanan</a>
+                <a href="{{ route('akun.edit') }}" class="{{ $onProfil ? 'is-current' : '' }}">Profil</a>
+            </nav>
+
+            <div class="fm-nav-auth">
+                <form method="POST" action="{{ route('logout') }}" {!! $logout !!}>
+                    @csrf
+                    <button type="submit" class="fm-nav-btn fm-nav-btn-accent">Keluar</button>
+                </form>
+            </div>
+        </header>
+    </div>
+
+    <main class="{{ $isHomeRoute ? 'page has-tabbar' : 'wrap page has-tabbar' }}">
+        @include('layouts.flash')
+        @yield('content')
+    </main>
+
+    @if($isHomeRoute)
+        <footer class="fm-footer noprint">
+            <div class="wrap">
+                <div class="fm-footer-grid">
+                    <div>
+                        <div class="fm-footer-brand">
+                            <img src="{{ asset('images/favicon.png') }}" alt="{{ config('fitmeal.nama', 'FitMeal Daily') }}" onerror="this.style.display='none'">
+                            <span>{{ config('fitmeal.nama', 'FitMeal Daily') }}</span>
+                        </div>
+                        <p>Sistem katering diet harian, panduan produksi dapur, dan kustomisasi menu berbasis Mobile-First.</p>
+                    </div>
+                    <div>
+                        <h4>Navigasi</h4>
+                        <div class="fm-footer-links">
+                            <a href="{{ route('home') }}">Beranda</a>
+                            <a href="{{ route('katalog.index') }}">Katalog</a>
+                            <a href="{{ route('pesanan.index') }}">Pesanan</a>
+                            <a href="{{ route('akun.edit') }}">Profil</a>
+                        </div>
+                    </div>
+                    <div>
+                        <h4>Layanan</h4>
+                        <div class="fm-footer-links">
+                            <a href="{{ route('katalog.index') }}">Katalog Lengkap</a>
+                            <a href="{{ route('pesanan.index') }}">Pesanan Saya</a>
+                            <a href="{{ route('home') }}#lokasi">Lokasi &amp; WhatsApp</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="fm-footer-base">
+                    <span>© {{ date('Y') }} {{ config('fitmeal.nama', 'FitMeal Daily') }}</span>
+                    <span class="fm-footer-badge">Menu Segar Harian · Gratis Ongkir Wilayah Sesuai Zona / 5 km</span>
+                </div>
+            </div>
+        </footer>
+    @endif
+
+    <nav class="fm-floating-dock noprint" aria-label="Navigasi ponsel pelanggan">
+        <a href="{{ route('home') }}" class="{{ $onBeranda ? 'is-current' : '' }}">
+            <x-icon name="home" :size="18" />
+            <span>Beranda</span>
+        </a>
+        <a href="{{ route('katalog.index') }}" class="{{ $onKatalog ? 'is-current' : '' }}">
+            <x-icon name="utensils" :size="18" />
+            <span>Katalog</span>
+        </a>
+        <a href="{{ route('pesanan.index') }}" class="{{ $onPesanan ? 'is-current' : '' }}">
+            <x-icon name="package" :size="18" />
+            <span>Pesanan</span>
+        </a>
+        <a href="{{ route('akun.edit') }}" class="{{ $onProfil ? 'is-current' : '' }}">
+            <x-icon name="user" :size="18" />
+            <span>Profil</span>
+        </a>
+    </nav>
+
+@elseif($isDapur)
+    @php
+        $onBeranda = request()->routeIs('home');
+        $onAntrean = request()->routeIs('dapur.dashboard');
+        $onResep   = request()->routeIs('dapur.menu', 'dapur.resep');
+        $onProfil  = request()->routeIs('profile.*');
+    @endphp
+    <div class="fm-float-nav-wrap noprint">
+        <header class="fm-float-nav" id="fmFloatNav">
+            <a href="{{ route('dapur.dashboard') }}" class="fm-nav-brand" aria-label="{{ config('fitmeal.nama', 'FitMeal Daily') }}">
+                <img
+                    src="{{ asset('images/favicon.png') }}"
+                    alt="{{ config('fitmeal.nama', 'FitMeal Daily') }} Logo"
+                    onerror="this.style.display='none'"
+                >
+                <span>FitMeal Daily</span>
+            </a>
+
+            <nav class="fm-nav-links" aria-label="Navigasi dapur">
+                <a href="{{ route('home') }}" class="{{ $onBeranda ? 'is-current' : '' }}">Beranda</a>
+                <a href="{{ route('dapur.dashboard') }}" class="{{ $onAntrean ? 'is-current' : '' }}">Antrean</a>
+                <a href="{{ route('dapur.menu') }}" class="{{ $onResep ? 'is-current' : '' }}">Resep</a>
+                <a href="{{ route('profile.edit') }}" class="{{ $onProfil ? 'is-current' : '' }}">Profil</a>
+            </nav>
+
+            <div class="fm-nav-auth">
+                <form method="POST" action="{{ route('logout') }}" {!! $logout !!}>
+                    @csrf
+                    <button type="submit" class="fm-nav-btn fm-nav-btn-accent">Keluar</button>
+                </form>
+            </div>
+        </header>
+    </div>
+
+    <main class="{{ $isHomeRoute ? 'page has-tabbar' : 'wrap page has-tabbar' }}">
+        @include('layouts.flash')
+        @yield('content')
+    </main>
+
+    @if($isHomeRoute)
+        <footer class="fm-footer noprint">
+            <div class="wrap">
+                <div class="fm-footer-grid">
+                    <div>
+                        <div class="fm-footer-brand">
+                            <img src="{{ asset('images/favicon.png') }}" alt="{{ config('fitmeal.nama', 'FitMeal Daily') }}" onerror="this.style.display='none'">
+                            <span>{{ config('fitmeal.nama', 'FitMeal Daily') }}</span>
+                        </div>
+                        <p>Sistem katering diet harian, panduan produksi dapur, dan kustomisasi menu berbasis Mobile-First.</p>
+                    </div>
+                    <div>
+                        <h4>Navigasi Dapur</h4>
+                        <div class="fm-footer-links">
+                            <a href="{{ route('home') }}">Beranda</a>
+                            <a href="{{ route('dapur.dashboard') }}">Antrean Produksi</a>
+                            <a href="{{ route('dapur.menu') }}">Resep &amp; Menu</a>
+                            <a href="{{ route('profile.edit') }}">Profil</a>
+                        </div>
+                    </div>
+                    <div>
+                        <h4>Layanan</h4>
+                        <div class="fm-footer-links">
+                            <a href="{{ route('katalog.index') }}">Katalog Lengkap</a>
+                            <a href="{{ route('home') }}#lokasi">Lokasi &amp; WhatsApp</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="fm-footer-base">
+                    <span>© {{ date('Y') }} {{ config('fitmeal.nama', 'FitMeal Daily') }}</span>
+                    <span class="fm-footer-badge">Menu Segar Harian · Gratis Ongkir Wilayah Sesuai Zona / 5 km</span>
+                </div>
+            </div>
+        </footer>
+    @endif
+
+    <nav class="fm-floating-dock noprint" aria-label="Navigasi ponsel dapur">
+        <a href="{{ route('home') }}" class="{{ $onBeranda ? 'is-current' : '' }}">
+            <x-icon name="home" :size="18" />
+            <span>Beranda</span>
+        </a>
+        <a href="{{ route('dapur.dashboard') }}" class="{{ $onAntrean ? 'is-current' : '' }}">
+            <x-icon name="flame" :size="18" />
+            <span>Antrean</span>
+        </a>
+        <a href="{{ route('dapur.menu') }}" class="{{ $onResep ? 'is-current' : '' }}">
+            <x-icon name="book" :size="18" />
+            <span>Resep</span>
+        </a>
+        <a href="{{ route('profile.edit') }}" class="{{ $onProfil ? 'is-current' : '' }}">
+            <x-icon name="user" :size="18" />
+            <span>Profil</span>
+        </a>
+    </nav>
+
+@else
+    <div class="fm-float-nav-wrap noprint">
+        <header class="fm-float-nav" id="fmFloatNav">
+            <a href="{{ route('home') }}#heroFitmeal" class="fm-nav-brand" aria-label="{{ config('fitmeal.nama', 'FitMeal Daily') }}" data-nav-scroll>
+                <img
+                    src="{{ asset('images/favicon.png') }}"
+                    alt="{{ config('fitmeal.nama', 'FitMeal Daily') }} Logo"
+                    onerror="this.style.display='none'"
+                >
+                <span>FitMeal Daily</span>
+            </a>
+
+            <nav class="fm-nav-links" aria-label="Navigasi utama">
+                <a href="{{ route('home') }}#heroFitmeal" data-nav-scroll>Beranda</a>
+                <a href="{{ route('home') }}#cara-pesan" data-nav-scroll>Cara Pesan</a>
+                <a href="{{ route('home') }}#paket" data-nav-scroll>Paket</a>
+                <a href="{{ route('home') }}#testimoni" data-nav-scroll>Testimoni</a>
+                <a href="{{ route('home') }}#lokasi" data-nav-scroll>Lokasi</a>
+            </nav>
+
+            <div class="fm-nav-auth">
+                <a href="{{ route('login') }}" class="fm-nav-btn fm-nav-btn-outline">Masuk</a>
+                <a href="{{ route('register') }}" class="fm-nav-btn fm-nav-btn-accent">Daftar</a>
+            </div>
+        </header>
+    </div>
+
+    <main class="{{ $isHomeRoute ? 'page has-tabbar' : 'wrap page has-tabbar' }}">
+        @include('layouts.flash')
+        @yield('content')
+    </main>
+
+    @if($isHomeRoute)
+        <footer class="fm-footer noprint">
+            <div class="wrap">
+                <div class="fm-footer-grid">
+                    <div>
+                        <div class="fm-footer-brand">
+                            <img src="{{ asset('images/favicon.png') }}" alt="{{ config('fitmeal.nama', 'FitMeal Daily') }}" onerror="this.style.display='none'">
+                            <span>{{ config('fitmeal.nama', 'FitMeal Daily') }}</span>
+                        </div>
+                        <p>Sistem katering diet harian, panduan produksi dapur, dan kustomisasi menu berbasis Mobile-First.</p>
+                    </div>
+                    <div>
+                        <h4>Navigasi</h4>
+                        <div class="fm-footer-links">
+                            <a href="{{ route('home') }}#heroFitmeal" data-nav-scroll>Beranda</a>
+                            <a href="{{ route('home') }}#cara-pesan" data-nav-scroll>Cara Pesan</a>
+                            <a href="{{ route('home') }}#paket" data-nav-scroll>Paket Harian</a>
+                            <a href="{{ route('home') }}#testimoni" data-nav-scroll>Testimoni</a>
+                        </div>
+                    </div>
+                    <div>
+                        <h4>Layanan</h4>
+                        <div class="fm-footer-links">
+                            <a href="{{ route('katalog.index') }}">Katalog Lengkap</a>
+                            <a href="{{ route('login') }}">Masuk</a>
+                            <a href="{{ route('register') }}">Daftar</a>
+                            <a href="{{ route('home') }}#lokasi" data-nav-scroll>Lokasi &amp; WhatsApp</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="fm-footer-base">
+                    <span>© {{ date('Y') }} {{ config('fitmeal.nama', 'FitMeal Daily') }}</span>
+                    <span class="fm-footer-badge">Menu Segar Harian · Gratis Ongkir Wilayah Sesuai Zona / 5 km</span>
+                </div>
+            </div>
+        </footer>
+    @endif
+
+    <nav class="fm-floating-dock noprint" aria-label="Navigasi mengambang ponsel">
+        <a href="{{ route('home') }}#heroFitmeal" data-nav-scroll>
+            <x-icon name="home" :size="18" />
+            <span>Beranda</span>
+        </a>
+        <a href="{{ route('home') }}#cara-pesan" data-nav-scroll>
+            <x-icon name="list" :size="18" />
+            <span>Alur</span>
+        </a>
+        <a href="{{ route('home') }}#paket" data-nav-scroll>
+            <x-icon name="utensils" :size="18" />
+            <span>Paket</span>
+        </a>
+        <a href="{{ route('home') }}#testimoni" data-nav-scroll>
+            <x-icon name="check" :size="18" />
+            <span>Testimoni</span>
+        </a>
+    </nav>
+@endif
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+    document.addEventListener('submit', function (e) {
+        var f = e.target;
+        if (!(f instanceof HTMLFormElement)) return;
+        if (!f.dataset || !f.dataset.confirm) return;
+        if (f.dataset.confirmed === '1') {
+            f.dataset.confirmed = '';
+            return;
+        }
+
+        e.preventDefault();
+        var isLogout = !!(f.action && f.action.indexOf('/logout') !== -1);
+
+        Swal.fire({
+            title: f.dataset.confirm,
+            text: f.dataset.confirmText || '',
+            icon: isLogout ? 'warning' : 'question',
+            iconHtml: isLogout ? '!' : undefined,
+            showCancelButton: true,
+            reverseButtons: true,
+            focusCancel: true,
+            buttonsStyling: false,
+            confirmButtonText: f.dataset.confirmOk || 'Ya, lanjutkan',
+            cancelButtonText: 'Batal',
+            customClass: isLogout ? {
+                popup: 'fm-logout-popup',
+                icon: 'fm-logout-icon',
+                title: 'fm-logout-title',
+                htmlContainer: 'fm-logout-text',
+                actions: 'fm-logout-actions',
+                confirmButton: 'fm-logout-confirm',
+                cancelButton: 'fm-logout-cancel'
+            } : {
+                popup: 'glass-swal',
+                confirmButton: 'btn btn-primary',
+                cancelButton: 'btn btn-line'
+            }
+        }).then(function (r) {
+            if (r.isConfirmed) {
+                f.dataset.confirmed = '1';
+                f.submit();
+            }
+        });
+    });
+
+    (function () {
+        var a = document.querySelector('.admin'),
+            s = document.getElementById('side'),
+            t = document.getElementById('side-toggle'),
+            scrim = document.getElementById('scrim');
+        if (!a || !s) return;
+
+        var KEY = 'fm_side';
+        var hoverTimer = null;
+
+        function isDesktop() {
+            return window.matchMedia('(min-width: 1024px)').matches;
+        }
+
+        function setCollapsed(collapsed, persist) {
+            a.classList.toggle('collapsed', collapsed);
+            if (persist !== false) {
+                try { localStorage.setItem(KEY, collapsed ? '1' : '0'); } catch (e) {}
+            }
+        }
+
+        function closeMobile() {
+            s.classList.remove('open');
+            if (scrim) scrim.hidden = true;
+        }
+
+        try {
+            var saved = localStorage.getItem(KEY);
+            setCollapsed(saved === null ? true : saved === '1', false);
+        } catch (e) {
+            setCollapsed(true, false);
+        }
+
+        if (t) {
+            t.addEventListener('click', function () {
+                if (!isDesktop()) {
+                    closeMobile();
+                } else {
+                    setCollapsed(true, true);
+                }
+            });
+        }
+
+        s.addEventListener('mouseenter', function () {
+            if (!isDesktop()) return;
+            clearTimeout(hoverTimer);
+            hoverTimer = setTimeout(function () {
+                a.classList.remove('collapsed');
+            }, 90);
+        });
+
+        s.addEventListener('mouseleave', function () {
+            if (!isDesktop()) return;
+            clearTimeout(hoverTimer);
+            try {
+                if (localStorage.getItem(KEY) !== '0') {
+                    a.classList.add('collapsed');
+                }
+            } catch (e) {
+                a.classList.add('collapsed');
+            }
+        });
+
+        s.addEventListener('click', function (e) {
+            clearTimeout(hoverTimer);
+            if (!isDesktop()) {
+                if (e.target.closest('a, button[type="submit"]')) {
+                    closeMobile();
+                }
+                return;
+            }
+            if (e.target.closest('nav a, .foot a, .top .brand, button')) {
+                setCollapsed(true, true);
+            }
+        });
+    })();
+</script>
+@stack('scripts')
+<script>
+    (function () {
+        function lockFooterBottom() {
+            var footer = document.querySelector('footer.fm-footer');
+            if (!footer) return;
+
+            var mainEl = footer.previousElementSibling;
+            if (mainEl && mainEl.tagName === 'MAIN') {
+                mainEl.style.marginBottom = '0px';
+                mainEl.style.paddingBottom = '0px';
+
+                var lastChild = mainEl.lastElementChild;
+                while (lastChild && lastChild instanceof HTMLElement && lastChild.offsetHeight === 0) {
+                    lastChild = lastChild.previousElementSibling;
+                }
+                if (lastChild && lastChild instanceof HTMLElement) {
+                    lastChild.style.marginBottom = '0px';
+                    if (lastChild.classList.contains('sect')) {
+                        lastChild.style.paddingBottom = '56px';
+                    }
+                }
+            }
+
+            document.body.style.marginBottom = '0px';
+            document.body.style.paddingBottom = '0px';
+            document.documentElement.style.marginBottom = '0px';
+            document.documentElement.style.paddingBottom = '0px';
+        }
+
+        lockFooterBottom();
+        window.addEventListener('load', lockFooterBottom);
+        window.addEventListener('resize', lockFooterBottom);
+    })();
+</script>
+
+<script src="{{ asset('js/fitmeal-landing.js') }}?v=2" defer></script>
+</body>
+</html>
