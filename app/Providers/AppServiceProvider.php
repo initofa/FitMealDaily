@@ -2,8 +2,13 @@
 
 namespace App\Providers;
 
+use App\Enums\Izin;
+use App\Models\User;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -21,6 +26,18 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Modul 7: di production (mis. Vercel) semua URL dipaksa https agar CSS/JS tidak diblokir (mixed content).
+        if ($this->app->environment('production')) {
+            URL::forceScheme('https');
+        }
+
+        // {dapur} pada route admin hanya boleh menunjuk akun ber-role dapur
+        // (mencegah admin tanpa sengaja/sengaja mengubah akun role lain lewat URL: BFLA/IDOR).
+        Route::bind('dapur', fn (string $id) => User::role('dapur')->findOrFail($id));
+
+        // Gate (Modul 6): permission + pemeriksaan data target.
+        Gate::define('ubah-akun-dapur', fn (User $admin, User $target) => $admin->can(Izin::KelolaAkunDapur->value) && $target->hasRole('dapur'));
+
         \Illuminate\Pagination\Paginator::defaultView('partials.pagination');
         \Illuminate\Pagination\Paginator::defaultSimpleView('partials.pagination');
 

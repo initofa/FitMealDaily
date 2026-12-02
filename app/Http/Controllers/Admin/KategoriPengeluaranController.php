@@ -2,23 +2,46 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\Concerns\MengelolaCrud;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\KategoriPengeluaranRequest;
 use App\Models\KategoriPengeluaran;
 
-class KategoriPengeluaranController extends CrudController
+class KategoriPengeluaranController extends Controller
 {
-    protected string $model = KategoriPengeluaran::class;
-    protected string $title = 'Kategori Pengeluaran';
-    protected string $route = 'admin.kategori-pengeluaran';
+    use MengelolaCrud;
 
-    protected function fields(): array
+    public function index()
     {
-        return [
-            'nama' => ['label' => 'Nama kategori biaya', 'type' => 'text', 'rules' => 'required|string|max:100'],
-        ];
+        return view('admin.kategori-pengeluaran.index', ['items' => KategoriPengeluaran::latest('id')->get()]);
     }
 
-    protected function columns(): array
+    public function create()
     {
-        return ['Nama' => fn ($m) => $m->nama];
+        return view('admin.kategori-pengeluaran.create');
+    }
+
+    public function store(KategoriPengeluaranRequest $request)
+    {
+        KategoriPengeluaran::create($request->validated());
+
+        return redirect()->route('admin.kategori-pengeluaran.index')->with('success', 'Kategori Pengeluaran berhasil ditambahkan.');
+    }
+
+    public function edit(KategoriPengeluaran $kategoriPengeluaran)
+    {
+        return view('admin.kategori-pengeluaran.edit', ['kategori' => $kategoriPengeluaran]);
+    }
+
+    public function update(KategoriPengeluaranRequest $request, KategoriPengeluaran $kategoriPengeluaran)
+    {
+        $kategoriPengeluaran->update($request->validated());
+
+        return redirect()->route('admin.kategori-pengeluaran.index')->with('success', 'Kategori Pengeluaran berhasil diperbarui.');
+    }
+
+    public function destroy(KategoriPengeluaran $kategoriPengeluaran)
+    {
+        return $this->hapusAman($kategoriPengeluaran);
     }
 }

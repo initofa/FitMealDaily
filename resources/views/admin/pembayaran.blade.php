@@ -19,13 +19,6 @@
     flex-wrap: nowrap;
     white-space: nowrap;
   }
-  /* Sisakan hanya tombol/ikon mata paling kanan di kolom Aksi */
-  .fm-bayar-acts > :not(:last-child) {
-    display: none !important;
-  }
-  .fm-bayar-acts .fp-iconbtn:not(:last-child) {
-    display: none !important;
-  }
   @media (max-width: 768px) {
     .fm-bayar-table th,
     .fm-bayar-table td,
@@ -79,7 +72,12 @@
                 </tbody>
             </table>
         </div>
-        <div class="fp-empty" data-fp-empty hidden><x-fp-i name="wallet" :size="34" /><b>Transaksi tidak ditemukan</b><span>Transaksi dari Midtrans otomatis tercatat di sini.</span></div>
+        <div class="fp-empty" data-fp-empty hidden>
+            <x-fp-i name="wallet" :size="34" />
+            <b>Transaksi tidak ditemukan</b>
+            <span>Transaksi dari Midtrans otomatis tercatat di sini.</span>
+            <button type="button" class="fp-btn line sm" data-fp-clear-all style="margin-top:8px">Reset filter</button>
+        </div>
         <nav data-fp-pager aria-label="Navigasi halaman"></nav>
     </div>
 </div>

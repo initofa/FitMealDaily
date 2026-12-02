@@ -65,7 +65,12 @@
                 </tbody>
             </table>
         </div>
-        <div class="fp-empty" data-fp-empty hidden><x-fp-i name="users" :size="34" /><b>Pelanggan tidak ditemukan</b><span>Coba kata kunci lain.</span></div>
+        <div class="fp-empty" data-fp-empty hidden>
+            <x-fp-i name="users" :size="34" />
+            <b>Pelanggan tidak ditemukan</b>
+            <span>Coba kata kunci lain.</span>
+            <button type="button" class="fp-btn line sm" data-fp-clear-all style="margin-top:8px">Reset pencarian</button>
+        </div>
         <nav data-fp-pager aria-label="Navigasi halaman"></nav>
     </div>
 </div>

@@ -17,7 +17,6 @@ return new class extends Migration
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password')->nullable();                 // kosong untuk akun Google
-            $table->string('role', 20)->default('pelanggan')->index(); // admin | dapur | pelanggan
             $table->boolean('aktif')->default(true);                // akun dapur bisa dinonaktifkan
             $table->string('no_wa', 20)->nullable();                // wajib berawalan 62
             $table->text('alamat')->nullable();

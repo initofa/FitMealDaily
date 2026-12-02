@@ -2,37 +2,59 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\Concerns\MengelolaCrud;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\MenuRequest;
 use App\Models\Menu;
-use App\Support\Fmt;
+use Illuminate\Support\Arr;
 
-class MenuController extends CrudController
+class MenuController extends Controller
 {
-    protected string $model = Menu::class;
-    protected string $title = 'Menu Makanan';
-    protected string $route = 'admin.menu';
+    use MengelolaCrud;
 
-    protected function fields(): array
+    public function index()
     {
-        return [
-            'nama'      => ['label' => 'Nama menu', 'type' => 'text', 'rules' => 'required|string|max:150'],
-            'deskripsi' => ['label' => 'Deskripsi', 'type' => 'textarea', 'rules' => 'nullable|string|max:1000'],
-            'bahan_takaran' => ['label' => 'Bahan & takaran per porsi (satu bahan per baris, mis. "Dada ayam - 120 g")', 'type' => 'textarea', 'rules' => 'nullable|string|max:3000'],
-            'langkah_pembuatan' => ['label' => 'Langkah memasak (satu langkah per baris, berurutan)', 'type' => 'textarea', 'rules' => 'nullable|string|max:5000'],
-            'estimasi_waktu_masak' => ['label' => 'Estimasi waktu masak (menit)', 'type' => 'number', 'rules' => 'nullable|integer|min:1|max:600'],
-            'catatan_koki' => ['label' => 'Catatan koki', 'type' => 'textarea', 'rules' => 'nullable|string|max:2000'],
-            'kalori'    => ['label' => 'Kalori (kkal) - referensi, bukan saran medis', 'type' => 'number', 'rules' => 'nullable|integer|min:0|max:10000'],
-            'harga'     => ['label' => 'Harga/biaya menu (opsional)', 'type' => 'number', 'rules' => 'nullable|numeric|min:0', 'default' => 0],
-            'foto'      => ['label' => 'Foto', 'type' => 'image', 'dir' => 'menu', 'rules' => 'nullable|image|max:2048'],
-        ];
+        return view('admin.menu.index', ['items' => Menu::latest('id')->get()]);
     }
 
-    protected function columns(): array
+    public function create()
     {
-        return [
-            'Foto'   => fn ($m) => $this->thumb($m->foto_url),
-            'Nama'   => fn ($m) => $m->nama,
-            'Kalori' => fn ($m) => $m->kalori ? $m->kalori . ' kkal' : '-',
-            'Harga'  => fn ($m) => Fmt::rp($m->harga),
-        ];
+        return view('admin.menu.create');
+    }
+
+    public function store(MenuRequest $request)
+    {
+        $data = Arr::except($request->validated(), 'foto');
+
+        if ($request->hasFile('foto')) {
+            $data['foto'] = $this->simpanBerkas($request, 'foto', 'menu');
+        }
+
+        Menu::create($data);
+
+        return redirect()->route('admin.menu.index')->with('success', 'Menu Makanan berhasil ditambahkan.');
+    }
+
+    public function edit(Menu $menu)
+    {
+        return view('admin.menu.edit', compact('menu'));
+    }
+
+    public function update(MenuRequest $request, Menu $menu)
+    {
+        $data = Arr::except($request->validated(), 'foto');
+
+        if ($request->hasFile('foto')) {
+            $data['foto'] = $this->simpanBerkas($request, 'foto', 'menu', $menu->foto);
+        }
+
+        $menu->update($data);
+
+        return redirect()->route('admin.menu.index')->with('success', 'Menu Makanan berhasil diperbarui.');
+    }
+
+    public function destroy(Menu $menu)
+    {
+        return $this->hapusAman($menu, ['foto']);
     }
 }

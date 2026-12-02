@@ -27,8 +27,14 @@ class ProfileController extends Controller
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
         ]);
 
-        $user->fill($data)->save();
+        $user->fill($data);
 
-        return back()->with('success', 'Data akun diperbarui.');
+        if ($user->isDirty('email')) {
+            $user->email_verified_at = null;
+        }
+
+        $user->save();
+
+        return redirect()->route('profile.edit')->with('success', 'Data akun diperbarui.');
     }
 }

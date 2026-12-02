@@ -15,29 +15,11 @@
         *, *::before, *::after { box-sizing: border-box; }
         body {
             margin: 0;
-            padding: 12px 8px 28px;
+            padding: 14px 8px 20px;
             background: #FBF4E4;
             font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
             color: #000;
         }
-        .bar {
-            display: flex;
-            gap: 8px;
-            justify-content: center;
-            flex-wrap: wrap;
-            margin-bottom: 12px;
-        }
-        .bar button {
-            border: 0;
-            border-radius: 10px;
-            padding: 9px 18px;
-            font-weight: 800;
-            font-size: 13px;
-            cursor: pointer;
-            font-family: inherit;
-        }
-        .bar .cetak { background: #136222; color: #fff; }
-        .bar .tutup { background: #F7BD53; color: #07260D; }
 
         .label {
             width: 80mm;
@@ -79,17 +61,11 @@
 
         @media print {
             body { padding: 0; background: #fff; }
-            .bar { display: none !important; }
             .label { border: 0; border-radius: 0; margin: 0; width: 80mm; }
         }
     </style>
 </head>
 <body>
-    <div class="bar">
-        <button class="cetak" type="button" onclick="window.print()">Cetak Label</button>
-        <button class="tutup" type="button" onclick="window.close()">Tutup</button>
-    </div>
-
     <div class="label">
         <div class="brand">{{ strtoupper(config('fitmeal.nama', 'FitMeal Daily')) }}</div>
         <div class="kode">{{ $p->kode_pesanan }}</div>

@@ -482,6 +482,7 @@
     <div class="fm-cat-empty" id="katalogEmpty" hidden>
       <b>Paket tidak ditemukan</b>
       <span>Coba kata kunci lain atau reset pencarian.</span>
+      <button type="button" id="katalogResetAll" class="fm-pkg-cta" style="margin-top:14px;border:0;cursor:pointer">Reset pencarian &amp; filter</button>
     </div>
 
     <nav class="fm-cat-pager" id="katalogPager" aria-label="Navigasi halaman katalog"></nav>
@@ -492,10 +493,12 @@
 document.addEventListener('DOMContentLoaded', () => {
   const app = document.getElementById('katalogApp');
   if (!app) return;
+  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const perPage = parseInt(app.dataset.perPage || '6', 10);
   const searchInput = document.getElementById('katalogSearch');
   const clearBtn = document.getElementById('katalogClear');
+  const resetAllBtn = document.getElementById('katalogResetAll');
   const chips = Array.from(app.querySelectorAll('.fm-cat-chip'));
   const cards = Array.from(app.querySelectorAll('[data-pkg-item]'));
   const grid = document.getElementById('katalogGrid');
@@ -530,9 +533,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     filtered.slice(start, end).forEach((card, idx) => {
       card.style.display = 'flex';
+      if (reduceMotion) return;
       card.style.animation = 'none';
       card.offsetHeight;
-      card.style.animation = `fmCatFade 0.22s ease ${idx * 0.025}s both`;
+      card.style.animation = `fmCatFade 0.22s ease ${Math.min(idx, 8) * 0.035}s both`;
     });
 
     grid.style.display = total > 0 ? 'grid' : 'none';
@@ -583,6 +587,17 @@ document.addEventListener('DOMContentLoaded', () => {
       currentPage = 1;
       searchInput.focus();
       updateView();
+    });
+  }
+
+  if (resetAllBtn) {
+    resetAllBtn.addEventListener('click', () => {
+      if (searchInput) searchInput.value = '';
+      activeCat = 'all';
+      chips.forEach((c) => c.classList.toggle('is-active', c.dataset.cat === 'all'));
+      currentPage = 1;
+      updateView();
+      if (searchInput) searchInput.focus();
     });
   }
 

@@ -10,7 +10,7 @@ class PelangganController extends Controller
 {
     public function index(Request $request)
     {
-        $items = User::where('role', 'pelanggan')->withCount('pesanans')->latest('id')->get();
+        $items = User::role('pelanggan')->withCount('pesanans')->latest('id')->get();
 
         return view('admin.pelanggan', compact('items'));
     }

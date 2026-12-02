@@ -15,7 +15,7 @@
     @endif
     <link rel="stylesheet" href="{{ asset('css/fitmeal.css') }}?v=26">
     <link rel="stylesheet" href="{{ asset('css/landing.css') }}?v=26">
-    <link rel="stylesheet" href="{{ asset('css/fitmeal-ui.css') }}?v=27">
+    <link rel="stylesheet" href="{{ asset('css/fitmeal-ui.css') }}?v=28">
     <style>
         /* Navbar Kapsul Mengambang (Guest & Login Pelanggan / Dapur) */
         .fm-float-nav-wrap {
@@ -211,6 +211,7 @@
 
         body.has-float-nav main.page {
             flex: 1 0 auto;
+            width: 100%;
             padding-top: 84px;
             padding-bottom: 0 !important;
             margin-bottom: 0 !important;
@@ -801,6 +802,93 @@
 
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
+    window.FitMealSwal = (function () {
+        var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var anim = reduceMotion ? { showClass: { popup: '' }, hideClass: { popup: '' } } : {};
+
+        function escHtml(s) {
+            return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+            });
+        }
+
+        function confirmBox(opts) {
+            opts = opts || {};
+            var isDanger = !!opts.danger;
+            if (!window.Swal) return Promise.resolve(false);
+            return Swal.fire(Object.assign({
+                title: opts.title || 'Lanjutkan aksi ini?',
+                text: opts.text || '',
+                icon: opts.icon || (isDanger ? 'warning' : 'question'),
+                iconColor: isDanger ? '#B91C1C' : '#136222',
+                showCancelButton: true,
+                reverseButtons: true,
+                focusCancel: true,
+                buttonsStyling: false,
+                confirmButtonText: opts.confirmText || 'Ya, lanjutkan',
+                cancelButtonText: opts.cancelText || 'Batal',
+                customClass: {
+                    popup: 'fm-swal-popup',
+                    title: 'fm-swal-title',
+                    htmlContainer: 'fm-swal-text',
+                    actions: 'fm-swal-actions',
+                    confirmButton: 'fm-swal-confirm' + (isDanger ? ' is-danger' : ''),
+                    cancelButton: 'fm-swal-cancel'
+                }
+            }, anim)).then(function (r) {
+                return !!r.isConfirmed;
+            });
+        }
+
+        function toast(message, icon) {
+            if (!window.Swal || !message) return;
+            var ic = icon || 'success';
+            var color = ic === 'error' ? '#B91C1C' : (ic === 'warning' ? '#C86414' : '#136222');
+            return Swal.fire(Object.assign({
+                toast: true,
+                position: 'top-end',
+                icon: ic,
+                iconColor: color,
+                title: message,
+                showConfirmButton: false,
+                timer: 3600,
+                timerProgressBar: true,
+                customClass: {
+                    popup: 'fm-swal-toast'
+                },
+                didOpen: function (el) {
+                    el.addEventListener('mouseenter', Swal.stopTimer);
+                    el.addEventListener('mouseleave', Swal.resumeTimer);
+                }
+            }, anim));
+        }
+
+        function alertBox(opts) {
+            opts = opts || {};
+            var ic = opts.icon || 'info';
+            var color = ic === 'error' ? '#B91C1C' : (ic === 'warning' ? '#C86414' : '#136222');
+            if (!window.Swal) return Promise.resolve();
+            return Swal.fire(Object.assign({
+                title: opts.title || 'Informasi',
+                text: opts.html ? undefined : (opts.text || ''),
+                html: opts.html || undefined,
+                icon: ic,
+                iconColor: color,
+                buttonsStyling: false,
+                confirmButtonText: opts.confirmText || 'Mengerti',
+                customClass: {
+                    popup: 'fm-swal-popup',
+                    title: 'fm-swal-title',
+                    htmlContainer: 'fm-swal-text',
+                    actions: 'fm-swal-actions',
+                    confirmButton: 'fm-swal-confirm' + (ic === 'error' ? ' is-danger' : '')
+                }
+            }, anim));
+        }
+
+        return { confirm: confirmBox, toast: toast, alert: alertBox, esc: escHtml };
+    })();
+
     document.addEventListener('submit', function (e) {
         var f = e.target;
         if (!(f instanceof HTMLFormElement)) return;
@@ -813,32 +901,45 @@
         e.preventDefault();
         var isLogout = !!(f.action && f.action.indexOf('/logout') !== -1);
 
-        Swal.fire({
+        if (isLogout) {
+            Swal.fire({
+                title: f.dataset.confirm,
+                text: f.dataset.confirmText || '',
+                icon: 'warning',
+                iconHtml: '!',
+                showCancelButton: true,
+                reverseButtons: true,
+                focusCancel: true,
+                buttonsStyling: false,
+                confirmButtonText: f.dataset.confirmOk || 'Ya, keluar',
+                cancelButtonText: 'Batal',
+                customClass: {
+                    popup: 'fm-logout-popup',
+                    icon: 'fm-logout-icon',
+                    title: 'fm-logout-title',
+                    htmlContainer: 'fm-logout-text',
+                    actions: 'fm-logout-actions',
+                    confirmButton: 'fm-logout-confirm',
+                    cancelButton: 'fm-logout-cancel'
+                }
+            }).then(function (r) {
+                if (r.isConfirmed) {
+                    f.dataset.confirmed = '1';
+                    f.submit();
+                }
+            });
+            return;
+        }
+
+        var isDanger = /hapus|batal|nonaktif/i.test((f.dataset.confirm || '') + ' ' + (f.dataset.confirmOk || ''));
+        window.FitMealSwal.confirm({
             title: f.dataset.confirm,
             text: f.dataset.confirmText || '',
-            icon: isLogout ? 'warning' : 'question',
-            iconHtml: isLogout ? '!' : undefined,
-            showCancelButton: true,
-            reverseButtons: true,
-            focusCancel: true,
-            buttonsStyling: false,
-            confirmButtonText: f.dataset.confirmOk || 'Ya, lanjutkan',
-            cancelButtonText: 'Batal',
-            customClass: isLogout ? {
-                popup: 'fm-logout-popup',
-                icon: 'fm-logout-icon',
-                title: 'fm-logout-title',
-                htmlContainer: 'fm-logout-text',
-                actions: 'fm-logout-actions',
-                confirmButton: 'fm-logout-confirm',
-                cancelButton: 'fm-logout-cancel'
-            } : {
-                popup: 'glass-swal',
-                confirmButton: 'btn btn-primary',
-                cancelButton: 'btn btn-line'
-            }
-        }).then(function (r) {
-            if (r.isConfirmed) {
+            confirmText: f.dataset.confirmOk || 'Ya, lanjutkan',
+            danger: isDanger,
+            icon: isDanger ? 'warning' : 'question'
+        }).then(function (ok) {
+            if (ok) {
                 f.dataset.confirmed = '1';
                 f.submit();
             }

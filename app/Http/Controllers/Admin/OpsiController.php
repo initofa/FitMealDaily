@@ -2,39 +2,48 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\Concerns\MengelolaCrud;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\OpsiRequest;
 use App\Models\OpsiKustomisasi;
-use App\Support\Fmt;
 
-class OpsiController extends CrudController
+class OpsiController extends Controller
 {
-    protected string $model = OpsiKustomisasi::class;
-    protected string $title = 'Opsi Kustomisasi';
-    protected string $route = 'admin.opsi';
+    use MengelolaCrud;
 
-    protected function query()
+    public function index()
     {
-        return OpsiKustomisasi::orderBy('kelompok')->orderBy('nama');
+        return view('admin.opsi.index', [
+            'items' => OpsiKustomisasi::orderBy('kelompok')->orderBy('nama')->get(),
+        ]);
     }
 
-    protected function fields(): array
+    public function create()
     {
-        $kelompok = ['Karbohidrat' => 'Karbohidrat', 'Protein' => 'Protein', 'Sayuran' => 'Sayuran', 'Lainnya' => 'Lainnya'];
-
-        return [
-            'kelompok'       => ['label' => 'Kelompok pilihan', 'type' => 'select', 'options' => $kelompok, 'rules' => 'required|in:' . implode(',', array_keys($kelompok))],
-            'nama'           => ['label' => 'Nama pilihan (mis. Quinoa)', 'type' => 'text', 'rules' => 'required|string|max:100'],
-            'tambahan_harga' => ['label' => 'Tambahan harga per hari (Rp)', 'type' => 'number', 'rules' => 'required|numeric|min:0', 'default' => 0],
-            'aktif'          => ['label' => 'Aktif', 'type' => 'checkbox', 'default' => true],
-        ];
+        return view('admin.opsi.create', ['kelompok' => OpsiRequest::KELOMPOK]);
     }
 
-    protected function columns(): array
+    public function store(OpsiRequest $request)
     {
-        return [
-            'Kelompok' => fn ($m) => $m->kelompok,
-            'Nama'     => fn ($m) => $m->nama,
-            'Tambahan/hari' => fn ($m) => Fmt::rp($m->tambahan_harga),
-            'Status'   => fn ($m) => $m->aktif ? 'Aktif' : 'Nonaktif',
-        ];
+        OpsiKustomisasi::create($request->validated());
+
+        return redirect()->route('admin.opsi.index')->with('success', 'Opsi Kustomisasi berhasil ditambahkan.');
+    }
+
+    public function edit(OpsiKustomisasi $opsi)
+    {
+        return view('admin.opsi.edit', ['opsi' => $opsi, 'kelompok' => OpsiRequest::KELOMPOK]);
+    }
+
+    public function update(OpsiRequest $request, OpsiKustomisasi $opsi)
+    {
+        $opsi->update($request->validated());
+
+        return redirect()->route('admin.opsi.index')->with('success', 'Opsi Kustomisasi berhasil diperbarui.');
+    }
+
+    public function destroy(OpsiKustomisasi $opsi)
+    {
+        return $this->hapusAman($opsi);
     }
 }

@@ -491,18 +491,18 @@
         });
         var d = await r.json();
         if (!r.ok) {
-          Swal.fire('Pembayaran belum bisa dimulai', d.message || 'Coba lagi beberapa saat.', 'error');
+          window.FitMealSwal.alert({ title: 'Pembayaran belum bisa dimulai', text: d.message || 'Coba lagi beberapa saat.', icon: 'error' });
           if (tombol) tombol.disabled = false;
           return;
         }
         window.snap.pay(d.snap_token, {
           onSuccess: function () { sinkronLalu(d.sinkron_url); },
           onPending: function () { sinkronLalu(d.sinkron_url); },
-          onError:   function () { Swal.fire('Pembayaran gagal', 'Silakan coba metode lain.', 'error'); sinkronLalu(d.sinkron_url); },
+          onError:   function () { window.FitMealSwal.alert({ title: 'Pembayaran gagal', text: 'Silakan coba metode pembayaran lain.', icon: 'error' }).then(function () { sinkronLalu(d.sinkron_url); }); },
           onClose:   function () { if (tombol) tombol.disabled = false; }
         });
       } catch (e) {
-        Swal.fire('Koneksi bermasalah', 'Periksa internet Anda lalu coba lagi.', 'error');
+        window.FitMealSwal.alert({ title: 'Koneksi bermasalah', text: 'Periksa internet Anda lalu coba lagi.', icon: 'error' });
         if (tombol) tombol.disabled = false;
       }
     }

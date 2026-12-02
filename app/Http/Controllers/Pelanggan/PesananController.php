@@ -59,7 +59,7 @@ class PesananController extends Controller
     /** Membuat token Snap (nominal dihitung di server). */
     public function token(Pesanan $pesanan, PaymentService $payments)
     {
-        Gate::authorize('view', $pesanan);
+        Gate::authorize('bayar', $pesanan);
 
         try {
             $pay = $payments->buatPembayaran($pesanan);
@@ -79,7 +79,7 @@ class PesananController extends Controller
     /** Dipanggil browser setelah popup Snap selesai: server menanyakan status resmi ke Midtrans. */
     public function sinkron(Pembayaran $pembayaran, PaymentService $payments)
     {
-        Gate::authorize('view', $pembayaran->pesanan);
+        Gate::authorize('sinkron', $pembayaran);
 
         $pay = $payments->sinkron($pembayaran);
 
@@ -89,7 +89,7 @@ class PesananController extends Controller
     /** Pelanggan menekan Pesanan Diterima untuk satu hari makan. */
     public function terima(JadwalHarian $jadwal)
     {
-        Gate::authorize('view', $jadwal->pesanan);
+        Gate::authorize('terima', $jadwal);
 
         if ($jadwal->status !== 'diantar') {
             return back()->with('error', 'Pesanan hari ini belum berstatus Sedang Diantar.');
@@ -103,7 +103,7 @@ class PesananController extends Controller
 
     public function batal(Pesanan $pesanan)
     {
-        Gate::authorize('view', $pesanan);
+        Gate::authorize('batalkan', $pesanan);
 
         if ($pesanan->status_pesanan !== 'menunggu_pembayaran' || $pesanan->status_pembayaran !== 'belum_bayar') {
             return back()->with('error', 'Pesanan yang sudah dibayar tidak dapat dibatalkan sendiri. Hubungi admin.');

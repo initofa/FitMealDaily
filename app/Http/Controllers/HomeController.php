@@ -12,7 +12,7 @@ class HomeController extends Controller
         return view('home', [
             'promos' => Diskon::berlaku()->where('is_otomatis', true)->get(),
             'mulai'  => PaketDiet::where('aktif', true)->min('harga_per_hari'),
-            'pakets' => PaketDiet::with('kategori')->where('aktif', true)->latest('id')->take(8)->get(),
+            'pakets' => PaketDiet::with('kategori')->where('aktif', true)->latest('id')->take(6)->get(),
         ]);
     }
 }

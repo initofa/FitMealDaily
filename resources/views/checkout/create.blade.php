@@ -75,7 +75,12 @@
   .co-address-locked .text { font-size: 14px; line-height: 1.55; margin-bottom: 10px; font-weight: 500; }
   .co-address-locked a { font-size: 13px; color: var(--g); font-weight: 700; text-decoration: underline; }
 
-  .co-map { height: 250px; border-radius: 18px; border: 1.5px solid var(--line); margin-top: 10px; overflow: hidden; background: #EAEFE9; position: relative; z-index: 1; }
+  .co-map-stage { position: relative; margin-top: 10px; border-radius: 18px; border: 1.5px solid var(--line); overflow: hidden; background: #EAEFE9; }
+  .co-map { height: 270px; width: 100%; position: relative; z-index: 1; }
+  .co-map-layers { position: absolute; top: 10px; right: 10px; z-index: 500; display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(255, 253, 248, .92); backdrop-filter: blur(8px); border: 1px solid rgba(19, 98, 34, .18); box-shadow: 0 6px 16px -6px rgba(7, 38, 13, .28); }
+  .co-layer-btn { border: 0; background: transparent; color: var(--ink); font-family: inherit; font-size: 11.5px; font-weight: 700; padding: 5px 11px; border-radius: 999px; cursor: pointer; transition: all .18s ease; }
+  .co-layer-btn:hover { background: rgba(19, 98, 34, .08); color: var(--g); }
+  .co-layer-btn.is-active { background: var(--g); color: #fff; }
 
   .co-ongkir-box { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
   @media (max-width: 540px) { .co-ongkir-box { grid-template-columns: 1fr; } }
@@ -259,7 +264,13 @@
               <label style="margin:0;font-size:13.5px;font-weight:700;">Lokasi Pengantaran</label>
               @if(!$punyaTitik)<button type="button" class="co-btn soft" id="btnCek"><span>Tampilkan di Peta</span></button>@endif
             </div>
-            <div id="map" class="co-map" role="img" aria-label="Peta lokasi pengantaran"></div>
+            <div class="co-map-stage">
+              <div class="co-map-layers" role="group" aria-label="Mode tampilan peta">
+                <button type="button" class="co-layer-btn is-active" data-co-layer="satelit">Satelit</button>
+                <button type="button" class="co-layer-btn" data-co-layer="jalan">Peta Jalan</button>
+              </div>
+              <div id="map" class="co-map" role="img" aria-label="Peta lokasi pengantaran"></div>
+            </div>
 
             <div class="co-ongkir-box" aria-live="polite">
               <div><small>Jarak dari Dapur</small><b id="o-jarak" class="num">-</b></div>
@@ -415,9 +426,36 @@
   function ubah() { hitungSubtotal(); render(); clearTimeout(timer); timer = setTimeout(cekPromo, 300); }
   el('checkoutForm').addEventListener('input', ubah);
 
-  var map = L.map('map', { scrollWheelZoom: false }).setView(dapur, 13);
-  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 19, attribution: '&copy; Esri, Maxar' }).addTo(map);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png', { maxZoom: 20, subdomains: 'abcd', pane: 'shadowPane' }).addTo(map);
+  var map = L.map('map', { scrollWheelZoom: false, maxZoom: 21 }).setView(dapur, 13);
+  var coGoogleHybrid = L.tileLayer('https://mt{s}.google.com/vt/lyrs=y&hl=id&x={x}&y={y}&z={z}', {
+    subdomains: ['0', '1', '2', '3'], maxZoom: 21, maxNativeZoom: 20, attribution: 'Citra Satelit &copy; Google'
+  });
+  var coEsriHybrid = L.layerGroup([
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 20, maxNativeZoom: 18, attribution: '&copy; Esri, Maxar' }),
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', { maxZoom: 20, maxNativeZoom: 18, pane: 'overlayPane', opacity: .85 }),
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 20, maxNativeZoom: 18, pane: 'overlayPane', opacity: .9 })
+  ]);
+  var coOsmRoad = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 20, maxNativeZoom: 19, attribution: '&copy; OpenStreetMap' });
+  var coSatelit = coGoogleHybrid, coMode = 'satelit', coErrs = 0;
+  coGoogleHybrid.on('tileerror', function () {
+    coErrs++;
+    if (coErrs >= 4 && coSatelit === coGoogleHybrid) {
+      if (map.hasLayer(coGoogleHybrid)) map.removeLayer(coGoogleHybrid);
+      coSatelit = coEsriHybrid;
+      if (coMode === 'satelit') coSatelit.addTo(map);
+    }
+  });
+  coSatelit.addTo(map);
+  document.querySelectorAll('[data-co-layer]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var mode = btn.getAttribute('data-co-layer');
+      if (mode === coMode) return;
+      coMode = mode;
+      document.querySelectorAll('[data-co-layer]').forEach(function (b) { b.classList.toggle('is-active', b.getAttribute('data-co-layer') === mode); });
+      if (mode === 'jalan') { if (map.hasLayer(coSatelit)) map.removeLayer(coSatelit); coOsmRoad.addTo(map); }
+      else { if (map.hasLayer(coOsmRoad)) map.removeLayer(coOsmRoad); coSatelit.addTo(map); }
+    });
+  });
   L.circleMarker(dapur, { radius: 9, color: '#136222', fillColor: '#F7BD53', fillOpacity: 1, weight: 3 }).addTo(map).bindTooltip('Dapur FitMeal');
   L.circle(dapur, { radius: {{ (float) config('fitmeal.gratis_km', 5) * 1000 }}, color: '#5EA361', weight: 1.5, fillColor: '#5EA361', fillOpacity: .12, interactive: false }).addTo(map);
 
@@ -473,6 +511,13 @@
       cari();
       if (perKirim === null) el('pinNote').style.color = '#b91c1c';
       el('map').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (window.FitMealSwal) {
+        window.FitMealSwal.alert({
+          title: 'Lokasi Pengantaran Belum Siap',
+          text: 'Pastikan alamat sudah terbaca di peta dan ongkos kirim berhasil dihitung sebelum melanjutkan pembayaran.',
+          icon: 'warning'
+        });
+      }
     }
   });
 

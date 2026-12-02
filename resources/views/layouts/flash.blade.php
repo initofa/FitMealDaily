@@ -1,11 +1,34 @@
-@if(session('success'))
-    <div class="alert alert-ok noprint" role="status">{{ session('success') }}</div>
-@endif
-@if(session('error'))
-    <div class="alert alert-err noprint" role="alert">{{ session('error') }}</div>
-@endif
-@if($errors->any())
-    <div class="alert alert-err noprint" role="alert">
-        <ul>@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul>
-    </div>
+@if(session('success') || session('error') || session('warning') || session('status') || $errors->any())
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    if (!window.FitMealSwal) return;
+    @if(session('success'))
+        window.FitMealSwal.toast(@json(session('success')), 'success');
+    @elseif(session('warning'))
+        window.FitMealSwal.toast(@json(session('warning')), 'warning');
+    @elseif(session('status'))
+        window.FitMealSwal.toast(@json(session('status')), 'info');
+    @endif
+
+    @if(session('error'))
+        window.FitMealSwal.alert({
+            title: 'Terjadi Kendala',
+            text: @json(session('error')),
+            icon: 'error'
+        });
+    @elseif($errors->any())
+        var errs = @json($errors->all());
+        var listHtml = '<ul class="fm-swal-list">' + errs.map(function (m) {
+            return '<li>' + window.FitMealSwal.esc(m) + '</li>';
+        }).join('') + '</ul>';
+        window.FitMealSwal.alert({
+            title: 'Periksa Kembali Isian Anda',
+            html: listHtml,
+            icon: 'error'
+        });
+    @endif
+});
+</script>
+@endpush
 @endif

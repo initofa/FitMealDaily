@@ -2,60 +2,60 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\Concerns\MengelolaCrud;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\DapurRequest;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\Gate;
 
-/** Kelola akun role Dapur (dibuat & dinonaktifkan oleh Admin). */
-class DapurController extends CrudController
+/** Kelola akun role Dapur (dibuat & dinonaktifkan oleh Admin). {dapur} hanya bisa menunjuk user ber-role dapur. */
+class DapurController extends Controller
 {
-    protected string $model = User::class;
-    protected string $title = 'Akun Dapur';
-    protected string $route = 'admin.dapur';
+    use MengelolaCrud;
 
-    protected function query()
+    public function index()
     {
-        return User::where('role', 'dapur')->latest('id');
+        return view('admin.dapur.index', ['items' => User::role('dapur')->latest('id')->get()]);
     }
 
-    protected function fields(): array
+    public function create()
     {
-        return [
-            'name'     => ['label' => 'Nama staf dapur', 'type' => 'text'],
-            'email'    => ['label' => 'Email (untuk login)', 'type' => 'text'],
-            'password' => ['label' => 'Password (kosongkan saat ubah jika tidak diganti; min. 8 karakter)', 'type' => 'password'],
-            'aktif'    => ['label' => 'Akun aktif', 'type' => 'checkbox', 'default' => true],
-        ];
+        return view('admin.dapur.create');
     }
 
-    protected function columns(): array
+    public function store(DapurRequest $request)
     {
-        return [
-            'Nama'   => fn ($m) => $m->name,
-            'Email'  => fn ($m) => $m->email,
-            'Status' => fn ($m) => $m->aktif ? 'Aktif' : 'Nonaktif',
-        ];
+        $akun = User::create($request->safe()->only(['name', 'email', 'password', 'aktif']));
+        $akun->assignRole('dapur'); // role ditetapkan server
+
+        return redirect()->route('admin.dapur.index')->with('success', 'Akun Dapur berhasil ditambahkan.');
     }
 
-    protected function data(Request $request, ?Model $existing = null): array
+    public function edit(User $dapur)
     {
-        $request->validate([
-            'name'     => ['required', 'string', 'max:255'],
-            'email'    => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($existing?->id)],
-            'password' => [$existing ? 'nullable' : 'required', 'string', 'min:8'],
-        ]);
+        Gate::authorize('ubah-akun-dapur', $dapur);
 
-        $d = [
-            'name'  => $request->name,
-            'email' => strtolower($request->email),
-            'aktif' => $request->boolean('aktif'),
-            'role'  => 'dapur',
-        ];
+        return view('admin.dapur.edit', compact('dapur'));
+    }
+
+    public function update(DapurRequest $request, User $dapur)
+    {
+        Gate::authorize('ubah-akun-dapur', $dapur);
+
+        $data = $request->safe()->only(['name', 'email', 'aktif']);
         if ($request->filled('password')) {
-            $d['password'] = $request->password;
+            $data['password'] = $request->input('password');
         }
 
-        return $d;
+        $dapur->update($data);
+
+        return redirect()->route('admin.dapur.index')->with('success', 'Akun Dapur berhasil diperbarui.');
+    }
+
+    public function destroy(User $dapur)
+    {
+        Gate::authorize('ubah-akun-dapur', $dapur);
+
+        return $this->hapusAman($dapur);
     }
 }

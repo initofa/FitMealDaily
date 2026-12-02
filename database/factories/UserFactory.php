@@ -29,8 +29,31 @@ class UserFactory extends Factory
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
+            'no_wa' => '628' . fake()->numerify('#########'),
+            'aktif' => true,
             'remember_token' => Str::random(10),
         ];
+    }
+
+    /** Role diberikan lewat Spatie; pastikan RolePermissionSeeder sudah dijalankan. */
+    public function admin(): static
+    {
+        return $this->afterCreating(fn (User $u) => $u->assignRole('admin'));
+    }
+
+    public function dapur(): static
+    {
+        return $this->afterCreating(fn (User $u) => $u->assignRole('dapur'));
+    }
+
+    public function pelanggan(): static
+    {
+        return $this->afterCreating(fn (User $u) => $u->assignRole('pelanggan'));
+    }
+
+    public function nonaktif(): static
+    {
+        return $this->state(fn () => ['aktif' => false]);
     }
 
     /**

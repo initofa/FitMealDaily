@@ -15,6 +15,7 @@
         var per   = scope.querySelector('[data-fp-per]');
         var pager = scope.querySelector('[data-fp-pager]');
         var empty = scope.querySelector('[data-fp-empty]');
+        var clearAll = scope.querySelector('[data-fp-clear-all]');
         var count = scope.querySelectorAll('[data-fp-count]');
         var state = { q: '', f: '', page: 1, size: parseInt(per ? per.value : scope.dataset.perPage, 10) || 8 };
         var text  = items.map(function (el) { return norm((el.dataset.search || '') + ' ' + el.textContent); });
@@ -80,6 +81,14 @@
 
         if (q) q.addEventListener('input', function () { state.q = q.value; state.page = 1; render(true); });
         if (reset) reset.addEventListener('click', function () { q.value = ''; state.q = ''; state.page = 1; render(true); q.focus(); });
+        if (clearAll) clearAll.addEventListener('click', function () {
+            if (q) q.value = '';
+            state.q = '';
+            state.f = '';
+            state.page = 1;
+            render(true);
+            if (q) q.focus();
+        });
         chips.forEach(function (c) { c.addEventListener('click', function () { state.f = c.dataset.fpChip; state.page = 1; render(true); }); });
         if (per) per.addEventListener('change', function () { state.size = parseInt(per.value, 10) || 10; state.page = 1; render(true); });
         if (pager) pager.addEventListener('click', function (e) {
@@ -158,58 +167,8 @@
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
     function lock(on) { document.documentElement.classList.toggle('fp-lock', on); }
 
-    /* ---------- 1) KONFIRMASI ---------- */
-    var cf = null, cfAksi = null, cfBalik = null;
-    function buatCf() {
-        if (cf) return cf;
-        cf = document.createElement('div');
-        cf.className = 'fp-cf'; cf.hidden = true;
-        cf.setAttribute('role', 'alertdialog'); cf.setAttribute('aria-modal', 'true'); cf.setAttribute('aria-labelledby', 'fpCfT');
-        cf.innerHTML = '<div class="fp-cf-box"><div class="fp-cf-ic" aria-hidden="true">?</div><h2 class="fp-cf-t" id="fpCfT"></h2><p class="fp-cf-p"></p>' +
-            '<div class="fp-cf-act"><button type="button" class="fp-cf-btn line" data-no>Batal</button><button type="button" class="fp-cf-btn ok" data-yes>Ya</button></div></div>';
-        document.body.appendChild(cf);
-        cf.addEventListener('click', function (e) {
-            if (e.target === cf || e.target.closest('[data-no]')) tutupCf(false);
-            else if (e.target.closest('[data-yes]')) tutupCf(true);
-        });
-        return cf;
-    }
-    function bukaCf(judul, teks, oke, bahaya, aksi) {
-        var d = buatCf();
-        d.querySelector('.fp-cf-t').textContent = judul;
-        d.querySelector('.fp-cf-p').textContent = teks || '';
-        d.querySelector('.fp-cf-p').hidden = !teks;
-        d.querySelector('[data-yes]').textContent = oke || 'Ya, lanjutkan';
-        d.querySelector('.fp-cf-box').classList.toggle('bahaya', !!bahaya);
-        d.querySelector('.fp-cf-ic').textContent = bahaya ? '!' : '?';
-        cfAksi = aksi; cfBalik = document.activeElement;
-        d.hidden = false; lock(true);
-        d.querySelector('[data-no]').focus();
-    }
-    function tutupCf(ya) {
-        if (!cf || cf.hidden) return;
-        cf.hidden = true; lock(false);
-        var f = cfAksi; cfAksi = null;
-        if (!ya && cfBalik && cfBalik.focus) { try { cfBalik.focus(); } catch (e) {} }
-        if (ya && f) f();
-    }
-    document.addEventListener('keydown', function (e) {
-        if (!cf || cf.hidden) return;
-        if (e.key === 'Escape') { e.preventDefault(); tutupCf(false); }
-        if (e.key === 'Tab') {
-            var b = cf.querySelectorAll('button'), first = b[0], last = b[b.length - 1];
-            if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-            else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-        }
-    });
-    document.addEventListener('submit', function (e) {
-        var f = e.target;
-        if (!f || !f.matches || !f.matches('form[data-confirm]')) return;
-        e.preventDefault(); e.stopPropagation();
-        var judul = f.getAttribute('data-confirm') || 'Lanjutkan?';
-        var bahaya = /hapus|keluar|batal/i.test(judul + ' ' + (f.getAttribute('data-confirm-ok') || ''));
-        bukaCf(judul, f.getAttribute('data-confirm-text'), f.getAttribute('data-confirm-ok'), bahaya, function () { f.submit(); });
-    }, true);
+    /* ---------- 1) KONFIRMASI VIA SWEETALERT2 ---------- */
+    /* Ditangani secara terpusat oleh window.FitMealSwal di layouts/fitmeal.blade.php */
 
     /* ---------- 2) DETAIL LENGKAP ---------- */
     var dm = null, dmBalik = null;
@@ -222,7 +181,7 @@
             '<div class="fp-dm-body"></div><div class="fp-dm-foot"></div></div>';
         document.body.appendChild(dm);
         dm.addEventListener('click', function (e) { if (e.target === dm || e.target.closest('[data-x],[data-tutup]')) tutupDm(); });
-        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && dm && !dm.hidden && (!cf || cf.hidden)) tutupDm(); });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && dm && !dm.hidden && !(window.Swal && Swal.isVisible && Swal.isVisible())) tutupDm(); });
         return dm;
     }
     function tutupDm() {

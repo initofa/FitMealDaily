@@ -38,7 +38,7 @@ class DashboardController extends Controller
             'masakHariIni'    => (clone $hariIni)->whereIn('status', ['menunggu', 'dimasak'])->count(),
             'totalHariIni'    => (clone $hariIni)->count(),
             'pesananAktif'    => Pesanan::where('status_pesanan', 'diproses')->count(),
-            'pelanggan'       => User::where('role', 'pelanggan')->count(),
+            'pelanggan'       => User::role('pelanggan')->count(),
             'bayarHariIni'    => (float) Pembayaran::where('status', 'berhasil')->whereDate('paid_at', today())->sum('nominal'),
             'labels' => $labels, 'serieMasuk' => $serieMasuk, 'serieKeluar' => $serieKeluar,
             'masukBulan'      => $masukBulan,

@@ -2,12 +2,16 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Diskon extends Model
 {
+    use HasFactory;
+
     protected $table = 'diskons';
-    protected $guarded = [];
+    /** Hanya kolom ini yang boleh diisi massal (Modul 3: mass assignment protection). */
+    protected $fillable = ['nama_promo', 'kode_promo', 'tipe_diskon', 'nilai_diskon', 'maksimal_diskon', 'minimal_transaksi', 'is_otomatis', 'tanggal_mulai', 'tanggal_selesai', 'is_active'];
 
     protected function casts(): array
     {
@@ -66,5 +70,17 @@ class Diskon extends Model
         return $this->tipe_diskon === 'persen'
             ? rtrim(rtrim(number_format($this->nilai_diskon, 2, ',', '.'), '0'), ',') . '%'
             : \App\Support\Fmt::rp($this->nilai_diskon);
+    }
+
+    /** Pencarian sederhana pada kolom teks (Modul 2: query scope). */
+    public function scopeCari($query, ?string $kata)
+    {
+        $kata = trim((string) $kata);
+
+        return $kata === '' ? $query : $query->where(function ($q) use ($kata) {
+            foreach (['nama_promo', 'kode_promo'] as $kolom) {
+                $q->orWhere($kolom, 'like', "%{$kata}%");
+            }
+        });
     }
 }

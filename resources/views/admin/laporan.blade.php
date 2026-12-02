@@ -148,6 +148,7 @@
                 <div class="fp-empty" data-fp-empty hidden>
                     <b>Tidak ada pemasukan</b>
                     <span>pada periode atau pencarian ini.</span>
+                    <button type="button" class="fp-btn line sm" data-fp-clear-all style="margin-top:8px">Reset pencarian</button>
                 </div>
                 <nav data-fp-pager aria-label="Navigasi halaman"></nav>
             </section>
@@ -169,6 +170,7 @@
                 <div class="fp-empty" data-fp-empty hidden>
                     <b>Tidak ada pengeluaran</b>
                     <span>pada periode atau pencarian ini.</span>
+                    <button type="button" class="fp-btn line sm" data-fp-clear-all style="margin-top:8px">Reset pencarian</button>
                 </div>
                 <nav data-fp-pager aria-label="Navigasi halaman"></nav>
 

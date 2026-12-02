@@ -5,12 +5,14 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
+use Spatie\Permission\Traits\HasRoles;
 
 class User extends Authenticatable
 {
-    use HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, HasRoles, Notifiable;
 
-    protected $fillable = ['name', 'email', 'password', 'no_wa', 'alamat', 'role', 'aktif', 'google_id', 'avatar', 'lat_alamat', 'lng_alamat', 'alamat_diverifikasi_at'];
+    protected $fillable = ['name', 'email', 'password', 'no_wa', 'alamat', 'aktif', 'google_id', 'avatar', 'lat_alamat', 'lng_alamat', 'alamat_diverifikasi_at'];
 
     protected $hidden = ['password', 'remember_token'];
 
@@ -32,9 +34,19 @@ class User extends Authenticatable
         return $this->password ?? '';
     }
 
-    public function isAdmin(): bool     { return $this->role === 'admin'; }
-    public function isDapur(): bool     { return $this->role === 'dapur'; }
-    public function isPelanggan(): bool { return $this->role === 'pelanggan'; }
+    /**
+     * Nama role utama (admin | dapur | pelanggan). Role disimpan lewat Spatie Permission;
+     * ini hanya pembaca agar kode lama ($user->role) tetap bekerja.
+     * Memakai accessor gaya lama karena method bernama role() akan menimpa scope User::role() milik Spatie.
+     */
+    public function getRoleAttribute(): ?string
+    {
+        return $this->roles->first()?->name;
+    }
+
+    public function isAdmin(): bool     { return $this->hasRole('admin'); }
+    public function isDapur(): bool     { return $this->hasRole('dapur'); }
+    public function isPelanggan(): bool { return $this->hasRole('pelanggan'); }
 
     /** Alamat utama sudah dipastikan lewat peta (pin terverifikasi server). */
     public function punyaTitikAlamat(): bool

@@ -345,7 +345,7 @@
 
       <div style="margin-top:18px">
         @auth
-          @if(auth()->user()->role === 'pelanggan')
+          @if(auth()->user()->hasRole('pelanggan'))
             <a href="{{ route('checkout.create', $paket) }}" class="fm-det-btn">
               Pesan &amp; Atur Kustomisasi <x-fp-i name="arrow" :size="18" />
             </a>

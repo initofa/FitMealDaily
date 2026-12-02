@@ -315,20 +315,116 @@ textarea.ak-in {
     border-style: solid;
 }
 
-.ak-map {
-    height: 310px;
-    border-radius: 16px;
-    overflow: hidden;
-    border: 1.5px solid rgba(19, 98, 34, 0.16);
+.ak-map-stage {
+    position: relative;
     margin-top: 6px;
-    box-shadow: 0 8px 20px -12px rgba(7, 38, 13, 0.2);
+    border-radius: 18px;
+    overflow: hidden;
+    border: 1.5px solid rgba(19, 98, 34, 0.22);
+    box-shadow: 0 14px 30px -16px rgba(7, 38, 13, 0.28);
+    background: #e9efe9;
+}
+
+.ak-map {
+    height: 340px;
+    width: 100%;
     position: relative;
     z-index: 1;
 }
 @media (min-width: 720px) {
     .ak-map {
-        height: 360px;
+        height: 420px;
     }
+}
+
+.ak-map-layers {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 500;
+    display: inline-flex;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 999px;
+    background: rgba(255, 253, 248, 0.92);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(19, 98, 34, 0.18);
+    box-shadow: 0 8px 20px -8px rgba(7, 38, 13, 0.3);
+}
+.ak-layer-btn {
+    border: 0;
+    background: transparent;
+    color: #1e3322;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+.ak-layer-btn:hover {
+    background: rgba(19, 98, 34, 0.08);
+    color: #136222;
+}
+.ak-layer-btn.is-active {
+    background: #136222;
+    color: #ffffff;
+    box-shadow: 0 4px 10px -4px rgba(19, 98, 34, 0.55);
+}
+
+.ak-map-hud {
+    position: absolute;
+    left: 12px;
+    bottom: 28px;
+    z-index: 500;
+    max-width: calc(100% - 24px);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 7px 12px;
+    border-radius: 12px;
+    background: rgba(7, 38, 13, 0.82);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: #fbf4e4;
+    font-size: 11.5px;
+    font-weight: 600;
+    pointer-events: none;
+}
+.ak-map-hud code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #f7bd53;
+    font-variant-numeric: tabular-nums;
+}
+
+.ak-map .leaflet-control-zoom {
+    border: 1.5px solid rgba(19, 98, 34, 0.2) !important;
+    border-radius: 12px !important;
+    overflow: hidden;
+    box-shadow: 0 8px 18px -8px rgba(7, 38, 13, 0.35) !important;
+    margin: 12px 0 0 12px !important;
+}
+.ak-map .leaflet-control-zoom a {
+    width: 34px !important;
+    height: 34px !important;
+    line-height: 32px !important;
+    color: #136222 !important;
+    font-weight: 800 !important;
+    background: rgba(255, 255, 255, 0.96) !important;
+}
+.ak-map .leaflet-control-zoom a:hover {
+    background: #edf6ee !important;
+}
+.ak-map .leaflet-control-attribution {
+    font-size: 10px !important;
+    background: rgba(255, 255, 255, 0.78) !important;
+    padding: 1px 6px !important;
 }
 
 .ak-map-actions {
@@ -448,23 +544,45 @@ textarea.ak-in {
     background: transparent !important;
     border: 0 !important;
 }
+.ak-pin-wrap {
+    position: relative;
+    width: 38px;
+    height: 44px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+}
+.ak-pin-pulse {
+    position: absolute;
+    bottom: -3px;
+    left: 50%;
+    width: 14px;
+    height: 14px;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: rgba(247, 189, 83, 0.55);
+    border: 2px solid #ffffff;
+    box-shadow: 0 0 0 4px rgba(19, 98, 34, 0.3);
+}
 .ak-pin-inner {
-    width: 36px;
-    height: 36px;
+    position: relative;
+    z-index: 2;
+    width: 34px;
+    height: 34px;
     background: radial-gradient(circle at 35% 30%, #2b8a3e 0%, #136222 60%, #0a3312 100%);
     border-radius: 50% 50% 50% 0;
     transform: rotate(-45deg);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, .35), inset 0 -2px 0 rgba(0, 0, 0, .2);
+    box-shadow: 0 6px 14px rgba(0, 0, 0, .42), inset 0 -2px 0 rgba(0, 0, 0, .2);
     display: flex;
     align-items: center;
     justify-content: center;
-    border: 2px solid #fff;
+    border: 2.5px solid #fff;
 }
 .ak-pin-inner::after {
     content: "";
     width: 10px;
     height: 10px;
-    background: #fff;
+    background: #f7bd53;
     border-radius: 50%;
     transform: rotate(45deg);
 }
@@ -507,7 +625,6 @@ textarea.ak-in {
 
         <div class="ak-head">
             <h1>Profil Pelanggan</h1>
-            <p>Lengkapi data diri dan titik alamat pengiriman utama Anda.</p>
         </div>
 
         @if($errors->any())
@@ -547,9 +664,9 @@ textarea.ak-in {
             </div>
 
             <div class="ak-field" style="margin:0 0 12px">
-                <label for="addrQ">Cari Area Peta <span class="hint">(Ketik nama kecamatan/kelurahan)</span></label>
+                <label for="addrQ">Cari Alamat / Area Peta <span class="hint">(Ketik nama jalan, kelurahan, atau kecamatan)</span></label>
                 <div class="ak-search">
-                    <input id="addrQ" class="ak-in" type="search" placeholder="Contoh: Rungkut, Surabaya" autocomplete="off">
+                    <input id="addrQ" class="ak-in" type="search" value="{{ old('alamat', $user->alamat) }}" placeholder="Contoh: Jl. Trunojoyo No. 12, Bangkalan" autocomplete="off">
 
                     <button type="button" class="ak-btn-locate" id="addrLocate" title="Gunakan lokasi GPS saat ini">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg>
@@ -566,15 +683,30 @@ textarea.ak-in {
             <ul class="ak-suggest" id="addrHasil" aria-live="polite" hidden></ul>
 
             <div class="ak-info" id="addrInfo">
-                Ketik nama area lalu pilih dari hasil pencarian, atau gunakan tombol "Lokasi Saya". Geser pin untuk menyesuaikan titik presisi.
+                Klik <strong>Cari</strong> untuk mencari alamat yang terisi, atau gunakan <strong>Lokasi Saya</strong>. Zoom maksimal lalu geser pin tepat di atas atap rumah Anda.
             </div>
 
-            <div id="addrMap" class="ak-map" role="application" aria-label="Peta lokasi alamat utama"></div>
+            <div class="ak-map-stage">
+                <div class="ak-map-layers" role="group" aria-label="Mode tampilan peta">
+                    <button type="button" class="ak-layer-btn is-active" data-map-layer="satelit">Satelit</button>
+                    <button type="button" class="ak-layer-btn" data-map-layer="jalan">Peta Jalan</button>
+                </div>
+                <div id="addrMap" class="ak-map" role="application" aria-label="Peta lokasi alamat utama"></div>
+                <div class="ak-map-hud" id="addrHud" hidden>
+                    <span>Pin:</span>
+                    <code id="addrCoords">-</code>
+                    <span id="addrAcc"></span>
+                </div>
+            </div>
 
             <div class="ak-map-actions">
                 <button type="button" class="ak-map-btn" id="btnCenterPin">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
-                    Fokus Pin
+                    Fokus Atap Rumah
+                </button>
+                <button type="button" class="ak-map-btn" id="btnUseSavedAddr">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                    Cari dari Detail Alamat
                 </button>
                 <button type="button" class="ak-map-btn" id="btnResetView">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
@@ -642,7 +774,7 @@ textarea.ak-in {
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 (function () {
-    var BATAS = 300;
+    var BATAS = 1500;
     var cariUrl = @json(route('alamat.cari'));
     var defaultLat = {{ (float) config('fitmeal.dapur_lat', -7.2575) }};
     var defaultLng = {{ (float) config('fitmeal.dapur_lng', 112.7521) }};
@@ -663,27 +795,86 @@ textarea.ak-in {
     var map = L.map('addrMap', {
         scrollWheelZoom: false,
         zoomControl: true,
-    }).setView(hasInitial ? [initialLat, initialLng] : [defaultLat, defaultLng], hasInitial ? 18 : 12);
+        maxZoom: 21,
+    }).setView(hasInitial ? [initialLat, initialLng] : [defaultLat, defaultLng], hasInitial ? 19 : 13);
 
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-        maxZoom: 19, maxNativeZoom: 19,
-        attribution: 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics',
-    }).addTo(map);
+    L.control.scale({ imperial: false, position: 'bottomright' }).addTo(map);
 
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png', {
-        maxZoom: 20, subdomains: 'abcd',
-        attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
-        pane: 'shadowPane', opacity: 0.9,
-    }).addTo(map);
+    var googleHybrid = L.tileLayer('https://mt{s}.google.com/vt/lyrs=y&hl=id&x={x}&y={y}&z={z}', {
+        subdomains: ['0', '1', '2', '3'],
+        maxZoom: 21,
+        maxNativeZoom: 20,
+        attribution: 'Citra Satelit &copy; Google',
+    });
+
+    var esriImagery = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 20,
+        maxNativeZoom: 18,
+        attribution: 'Tiles &copy; Esri, Maxar, Earthstar Geographics',
+    });
+    var esriRoads = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 20,
+        maxNativeZoom: 18,
+        pane: 'overlayPane',
+        opacity: 0.85,
+    });
+    var esriLabels = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 20,
+        maxNativeZoom: 18,
+        pane: 'overlayPane',
+        opacity: 0.92,
+    });
+    var esriHybrid = L.layerGroup([esriImagery, esriRoads, esriLabels]);
+
+    var osmRoad = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 20,
+        maxNativeZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors',
+    });
+
+    var satelitLayer = googleHybrid;
+    var activeMode = 'satelit';
+    var googleErrorCount = 0;
+
+    googleHybrid.on('tileerror', function () {
+        googleErrorCount++;
+        if (googleErrorCount >= 4 && satelitLayer === googleHybrid) {
+            if (map.hasLayer(googleHybrid)) map.removeLayer(googleHybrid);
+            satelitLayer = esriHybrid;
+            if (activeMode === 'satelit') satelitLayer.addTo(map);
+        }
+    });
+
+    satelitLayer.addTo(map);
+
+    document.querySelectorAll('[data-map-layer]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var mode = btn.getAttribute('data-map-layer');
+            if (mode === activeMode) return;
+            activeMode = mode;
+
+            document.querySelectorAll('[data-map-layer]').forEach(function (b) {
+                b.classList.toggle('is-active', b.getAttribute('data-map-layer') === mode);
+            });
+
+            if (mode === 'jalan') {
+                if (map.hasLayer(satelitLayer)) map.removeLayer(satelitLayer);
+                osmRoad.addTo(map);
+            } else {
+                if (map.hasLayer(osmRoad)) map.removeLayer(osmRoad);
+                satelitLayer.addTo(map);
+            }
+        });
+    });
 
     var pinIcon = L.divIcon({
         className: 'ak-pin-marker',
-        html: '<div class="ak-pin-inner"></div>',
-        iconSize: [36, 36],
-        iconAnchor: [18, 36],
+        html: '<div class="ak-pin-wrap"><span class="ak-pin-pulse"></span><div class="ak-pin-inner"></div></div>',
+        iconSize: [38, 44],
+        iconAnchor: [19, 41],
     });
 
-    var pin = null, ring = null, base = null;
+    var pin = null, ring = null, gpsCircle = null, base = null;
 
     var profilForm = $('akProfilForm');
     var simpanBtn = $('akSimpanBtn');
@@ -716,9 +907,19 @@ textarea.ak-in {
         s.className = 'ak-status ' + (loading ? 'loading' : (ok ? 'ok' : 'no'));
         s.querySelector('span').textContent = text;
     }
-    function isiPin(lat, lng) {
+    function updateHud(lat, lng, note) {
+        var hud = $('addrHud');
+        var coords = $('addrCoords');
+        var acc = $('addrAcc');
+        if (!hud || !coords) return;
+        hud.hidden = false;
+        coords.textContent = (+lat).toFixed(6) + ', ' + (+lng).toFixed(6);
+        if (acc) acc.textContent = note ? '· ' + note : '· Zoom ' + map.getZoom();
+    }
+    function isiPin(lat, lng, note) {
         $('latA').value = (+lat).toFixed(7);
         $('lngA').value = (+lng).toFixed(7);
+        updateHud(lat, lng, note);
     }
     function tampilKonfirm(on) {
         $('addrKonfirm').hidden = !on;
@@ -742,8 +943,8 @@ textarea.ak-in {
                     isiPin(base.lat, base.lng);
                     setInfo('Pin hanya boleh digeser maksimal ' + BATAS + ' m dari hasil pencarian.', true);
                 } else {
-                    isiPin(p.lat, p.lng);
-                    setInfo('Titik disesuaikan. Periksa lagi lalu centang konfirmasi.');
+                    isiPin(p.lat, p.lng, 'Pin disesuaikan');
+                    setInfo('Titik disesuaikan di atap rumah. Periksa lagi lalu centang konfirmasi.');
                 }
                 syncSimpanBtn();
             });
@@ -754,29 +955,34 @@ textarea.ak-in {
         base = { lat: +h.lat, lng: +h.lng };
         setDasar(base.lat, base.lng, h.sig || 'search');
 
+        if (gpsCircle) { map.removeLayer(gpsCircle); gpsCircle = null; }
         if (ring) map.removeLayer(ring);
         ring = L.circle([base.lat, base.lng], {
             radius: BATAS, color: '#136222', weight: 1.5, dashArray: '5 6',
-            fillColor: '#136222', fillOpacity: .08, interactive: false,
+            fillColor: '#136222', fillOpacity: .06, interactive: false,
         }).addTo(map);
 
         taruh(base.lat, base.lng, true);
-        isiPin(base.lat, base.lng);
-        map.setView([base.lat, base.lng], 18);
+        map.setView([base.lat, base.lng], 19);
+        isiPin(base.lat, base.lng, 'Hasil pencarian');
 
         if (!$('alamat').value.trim()) $('alamat').value = h.nama;
 
         $('addrHasil').hidden = true;
         tampilKonfirm(true);
         setStatus(false, 'Belum disimpan');
-        setInfo('Geser pin ke titik rumah Anda yang tepat, centang konfirmasi, lalu simpan.');
+        setInfo('Lokasi ditemukan! Geser pin tepat ke atas atap rumah Anda, centang konfirmasi, lalu simpan.');
     }
 
     function cari() {
         var q = $('addrQ').value.trim();
+        if (!q && $('alamat')) {
+            q = $('alamat').value.trim();
+            $('addrQ').value = q;
+        }
         var ul = $('addrHasil');
         if (q.length < 2) {
-            setInfo('Ketik minimal 2 huruf untuk mencari area.', true);
+            setInfo('Ketik minimal 2 huruf untuk mencari alamat atau area.', true);
             return;
         }
         setInfo('Mencari lokasi...');
@@ -788,7 +994,7 @@ textarea.ak-in {
             .then(function (d) {
                 var list = d.hasil || [];
                 if (!list.length) {
-                    setInfo('Lokasi tidak ditemukan. Coba nama area yang lebih umum.', true);
+                    setInfo('Lokasi tidak ditemukan. Coba sertakan nama jalan & kota/kabupaten.', true);
                     return;
                 }
                 ul.innerHTML = '';
@@ -801,7 +1007,7 @@ textarea.ak-in {
                     li.appendChild(b); ul.appendChild(li);
                 });
                 ul.hidden = false;
-                setInfo('Pilih area yang paling dekat dengan rumah Anda.');
+                setInfo('Pilih hasil yang paling dekat dengan rumah Anda.');
             })
             .catch(function () { setInfo('Gagal mencari lokasi. Periksa koneksi Anda.', true); })
             .finally(function () { $('addrCari').disabled = false; });
@@ -809,33 +1015,42 @@ textarea.ak-in {
 
     function gunakanLokasiSaya() {
         if (!navigator.geolocation) { setInfo('Browser tidak mendukung geolokasi.', true); return; }
-        setInfo('Mengambil lokasi Anda...');
+        setInfo('Mengambil posisi GPS presisi tinggi...');
         setStatus(false, 'Mengambil lokasi...', true);
 
         navigator.geolocation.getCurrentPosition(
             function (pos) {
                 var lat = pos.coords.latitude, lng = pos.coords.longitude;
+                var accM = Math.round(pos.coords.accuracy || 0);
                 base = { lat: lat, lng: lng };
                 setDasar(lat, lng, 'geo');
 
                 if (ring) map.removeLayer(ring);
                 ring = L.circle([lat, lng], {
                     radius: BATAS, color: '#136222', weight: 1.5, dashArray: '5 6',
-                    fillColor: '#136222', fillOpacity: .08, interactive: false,
+                    fillColor: '#136222', fillOpacity: .05, interactive: false,
                 }).addTo(map);
 
+                if (gpsCircle) map.removeLayer(gpsCircle);
+                if (accM > 0 && accM <= 1000) {
+                    gpsCircle = L.circle([lat, lng], {
+                        radius: accM, color: '#2563eb', weight: 1.5,
+                        fillColor: '#3b82f6', fillOpacity: .12, interactive: false,
+                    }).addTo(map);
+                }
+
                 taruh(lat, lng, true);
-                isiPin(lat, lng);
-                map.setView([lat, lng], 18);
+                map.setView([lat, lng], 19);
+                isiPin(lat, lng, accM ? ('GPS ±' + accM + ' m') : 'GPS aktif');
                 tampilKonfirm(true);
                 setStatus(false, 'Belum disimpan');
-                setInfo('Lokasi terdeteksi. Geser pin ke titik rumah, lalu centang konfirmasi.');
+                setInfo('GPS terdeteksi' + (accM ? ' (akurasi ±' + accM + ' m)' : '') + '. Geser pin tepat di atas atap rumah, lalu centang konfirmasi.');
             },
             function () {
-                setInfo('Gagal mengambil lokasi. Cek izin browser Anda.', true);
+                setInfo('Gagal mengambil lokasi. Cek izin lokasi browser Anda.', true);
                 setStatus(false, 'Gagal mengambil lokasi');
             },
-            { enableHighAccuracy: true, timeout: 8000 }
+            { enableHighAccuracy: true, maximumAge: 0, timeout: 12000 }
         );
     }
 
@@ -843,14 +1058,40 @@ textarea.ak-in {
     $('addrQ').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); cari(); } });
     $('addrLocate').addEventListener('click', gunakanLokasiSaya);
 
+    var btnSaved = $('btnUseSavedAddr');
+    if (btnSaved) {
+        btnSaved.addEventListener('click', function () {
+            var detail = $('alamat') ? $('alamat').value.trim() : '';
+            if (!detail) {
+                setInfo('Detail alamat di bawah masih kosong.', true);
+                if ($('alamat')) $('alamat').focus();
+                return;
+            }
+            $('addrQ').value = detail;
+            cari();
+        });
+    }
+
     $('btnCenterPin').addEventListener('click', function () {
-        if (pin) map.setView(pin.getLatLng(), Math.max(map.getZoom(), 18));
-        else setInfo('Belum ada pin. Cari area atau gunakan lokasi saya dulu.', true);
+        if (pin) {
+            var ll = pin.getLatLng();
+            map.setView(ll, Math.max(map.getZoom(), 19));
+            updateHud(ll.lat, ll.lng);
+        } else {
+            setInfo('Belum ada pin. Cari alamat atau gunakan Lokasi Saya dulu.', true);
+        }
     });
 
     $('btnResetView').addEventListener('click', function () {
-        if (pin) map.setView(pin.getLatLng(), 17);
-        else map.setView([defaultLat, defaultLng], 12);
+        if (pin) map.setView(pin.getLatLng(), 18);
+        else map.setView([defaultLat, defaultLng], 13);
+    });
+
+    map.on('zoomend', function () {
+        if (pin) {
+            var ll = pin.getLatLng();
+            updateHud(ll.lat, ll.lng);
+        }
     });
 
     if (hasInitial) {
@@ -862,7 +1103,7 @@ textarea.ak-in {
             base = { lat: dasarLat, lng: dasarLng };
             ring = L.circle([dasarLat, dasarLng], {
                 radius: BATAS, color: '#136222', weight: 1.5, dashArray: '5 6',
-                fillColor: '#136222', fillOpacity: .08, interactive: false,
+                fillColor: '#136222', fillOpacity: .06, interactive: false,
             }).addTo(map);
             taruh(initialLat, initialLng, true);
             tampilKonfirm(true);
@@ -874,9 +1115,10 @@ textarea.ak-in {
             tampilKonfirm(true);
             setStatus(true, 'Lokasi tersimpan');
         }
-        map.setView([initialLat, initialLng], 18);
+        map.setView([initialLat, initialLng], 19);
+        updateHud(initialLat, initialLng, 'Lokasi tersimpan');
     } else {
-        setInfo('Cari area atau gunakan lokasi saya, lalu geser pin ke titik rumah.');
+        setInfo('Klik Cari untuk mencari alamat yang tersimpan, atau gunakan Lokasi Saya, lalu tempatkan pin di atas atap rumah.');
     }
 
     map.on('click', function (e) {
@@ -884,18 +1126,18 @@ textarea.ak-in {
             base = { lat: e.latlng.lat, lng: e.latlng.lng };
             setDasar(e.latlng.lat, e.latlng.lng, 'manual');
             taruh(e.latlng.lat, e.latlng.lng, true);
-            isiPin(e.latlng.lat, e.latlng.lng);
+            isiPin(e.latlng.lat, e.latlng.lng, 'Pin manual');
             tampilKonfirm(true);
-            setInfo('Pin diletakkan. Geser untuk menyesuaikan, lalu centang konfirmasi.');
+            setInfo('Pin diletakkan. Zoom dan geser tepat ke atap rumah, lalu centang konfirmasi.');
             return;
         }
         if (base && map.distance([base.lat, base.lng], e.latlng) > BATAS) {
-            setInfo('Terlalu jauh dari area pencarian. Geser pin perlahan atau cari area lagi.', true);
+            setInfo('Terlalu jauh dari area pencarian (' + BATAS + ' m). Klik Cari lagi untuk pindah area.', true);
             return;
         }
         pin.setLatLng(e.latlng);
-        isiPin(e.latlng.lat, e.latlng.lng);
-        setInfo('Titik disesuaikan. Periksa lagi lalu centang konfirmasi.');
+        isiPin(e.latlng.lat, e.latlng.lng, 'Pin disesuaikan');
+        setInfo('Titik disesuaikan. Periksa atap rumah lalu centang konfirmasi.');
         syncSimpanBtn();
     });
 

@@ -2,27 +2,46 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\Concerns\MengelolaCrud;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\KategoriRequest;
 use App\Models\Kategori;
 
-class KategoriController extends CrudController
+class KategoriController extends Controller
 {
-    protected string $model = Kategori::class;
-    protected string $title = 'Kategori Diet';
-    protected string $route = 'admin.kategori';
+    use MengelolaCrud;
 
-    protected function fields(): array
+    public function index()
     {
-        return [
-            'nama'      => ['label' => 'Nama kategori', 'type' => 'text', 'rules' => 'required|string|max:100'],
-            'deskripsi' => ['label' => 'Deskripsi', 'type' => 'textarea', 'rules' => 'nullable|string|max:1000'],
-        ];
+        return view('admin.kategori.index', ['items' => Kategori::latest('id')->get()]);
     }
 
-    protected function columns(): array
+    public function create()
     {
-        return [
-            'Nama'      => fn ($m) => $m->nama,
-            'Deskripsi' => fn ($m) => $m->deskripsi ?: '-',
-        ];
+        return view('admin.kategori.create');
+    }
+
+    public function store(KategoriRequest $request)
+    {
+        Kategori::create($request->validated());
+
+        return redirect()->route('admin.kategori.index')->with('success', 'Kategori Diet berhasil ditambahkan.');
+    }
+
+    public function edit(Kategori $kategori)
+    {
+        return view('admin.kategori.edit', compact('kategori'));
+    }
+
+    public function update(KategoriRequest $request, Kategori $kategori)
+    {
+        $kategori->update($request->validated());
+
+        return redirect()->route('admin.kategori.index')->with('success', 'Kategori Diet berhasil diperbarui.');
+    }
+
+    public function destroy(Kategori $kategori)
+    {
+        return $this->hapusAman($kategori);
     }
 }

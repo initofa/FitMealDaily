@@ -35,8 +35,10 @@ class RegisteredUserController extends Controller
             'email'    => $request->email,
             'no_wa'    => $request->no_wa,
             'password' => $request->password,   // di-hash otomatis oleh cast 'hashed'
-            'role'     => 'pelanggan',          // role TIDAK diambil dari input pengguna
         ]);
+
+        // Role ditetapkan server, TIDAK diambil dari input formulir.
+        $user->assignRole('pelanggan');
 
         event(new Registered($user));
         Auth::login($user);

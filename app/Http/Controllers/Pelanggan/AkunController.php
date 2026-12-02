@@ -11,10 +11,10 @@ use Illuminate\Validation\ValidationException;
 class AkunController extends Controller
 {
     /** Pin boleh digeser maksimal sekian meter dari hasil pencarian. */
-    private const GESER_MAKS_METER = 300;
+    private const GESER_MAKS_METER = 1500;
 
     /** Alamat tertulis boleh berbeda maksimal sekian meter dari pin. */
-    private const TEKS_VS_PIN_MAKS_METER = 2500;
+    private const TEKS_VS_PIN_MAKS_METER = 4000;
 
     public function edit(Request $request)
     {

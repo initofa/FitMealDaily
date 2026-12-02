@@ -63,9 +63,9 @@ class GoogleController extends Controller
                 'email'     => $email,
                 'google_id' => $g->getId(),
                 'avatar'    => $g->getAvatar(),
-                'role'      => 'pelanggan',
                 'aktif'     => true,
             ]);
+            $user->assignRole('pelanggan');
             $user->forceFill(['email_verified_at' => now()])->save();
         }
 

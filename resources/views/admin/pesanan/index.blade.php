@@ -45,7 +45,7 @@
 @include('partials.fp')
 <div class="fp">
     <div class="fp-head fp-rise">
-        <div><h1 class="fp-title">Pesanan</h1>
+        <div><h1 class="fp-title">Pesanan</h1></div>
         <span class="fp-tag gold">{{ $totalOrders }} pesanan</span>
     </div>
 
@@ -86,7 +86,12 @@
                 </tbody>
             </table>
         </div>
-        <div class="fp-empty" data-fp-empty hidden><x-fp-i name="inbox" :size="34" /><b>Pesanan tidak ditemukan</b><span>Ubah kata kunci atau filter status.</span></div>
+        <div class="fp-empty" data-fp-empty hidden>
+            <x-fp-i name="inbox" :size="34" />
+            <b>Pesanan tidak ditemukan</b>
+            <span>Ubah kata kunci atau filter status.</span>
+            <button type="button" class="fp-btn line sm" data-fp-clear-all style="margin-top:8px">Reset filter</button>
+        </div>
         <nav data-fp-pager aria-label="Navigasi halaman"></nav>
     </div>
 </div>

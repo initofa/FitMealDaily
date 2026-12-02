@@ -2,44 +2,67 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\Concerns\MengelolaCrud;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\PengeluaranRequest;
 use App\Models\KategoriPengeluaran;
 use App\Models\Pengeluaran;
-use App\Support\Fmt;
-use Illuminate\Support\HtmlString;
+use Illuminate\Support\Arr;
 
-class PengeluaranController extends CrudController
+class PengeluaranController extends Controller
 {
-    protected string $model = Pengeluaran::class;
-    protected string $title = 'Pengeluaran';
-    protected string $route = 'admin.pengeluaran';
+    use MengelolaCrud;
 
-    protected function query()
+    public function index()
     {
-        return Pengeluaran::with('kategori')->orderByDesc('tanggal')->orderByDesc('id');
+        return view('admin.pengeluaran.index', [
+            'items' => Pengeluaran::with('kategori')->orderByDesc('tanggal')->orderByDesc('id')->get(),
+        ]);
     }
 
-    protected function fields(): array
+    public function create()
     {
-        return [
-            'kategori_pengeluaran_id' => ['label' => 'Kategori', 'type' => 'select', 'options' => KategoriPengeluaran::orderBy('nama')->pluck('nama', 'id')->all(), 'rules' => 'required|exists:kategori_pengeluaran,id'],
-            'nama_biaya' => ['label' => 'Nama biaya', 'type' => 'text', 'rules' => 'required|string|max:150'],
-            'nominal'    => ['label' => 'Nominal (Rp)', 'type' => 'number', 'rules' => 'required|numeric|min:1'],
-            'tanggal'    => ['label' => 'Tanggal', 'type' => 'date', 'rules' => 'required|date', 'default' => now()->toDateString()],
-            'deskripsi'  => ['label' => 'Deskripsi', 'type' => 'textarea', 'rules' => 'nullable|string|max:1000'],
-            'bukti'      => ['label' => 'Bukti nota (jpg/png/pdf, opsional)', 'type' => 'file', 'dir' => 'bukti', 'rules' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:2048'],
-        ];
+        return view('admin.pengeluaran.create', ['kategoris' => $this->kategoris()]);
     }
 
-    protected function columns(): array
+    public function store(PengeluaranRequest $request)
     {
-        return [
-            'Tanggal'  => fn ($m) => Fmt::tgl($m->tanggal, 'd M Y'),
-            'Biaya'    => fn ($m) => $m->nama_biaya,
-            'Kategori' => fn ($m) => $m->kategori->nama ?? '-',
-            'Nominal'  => fn ($m) => Fmt::rp($m->nominal),
-            'Bukti'    => fn ($m) => $m->bukti_url
-                ? new HtmlString('<a href="' . e($m->bukti_url) . '" target="_blank" style="color:#047857;text-decoration:underline">Lihat</a>')
-                : '-',
-        ];
+        $data = Arr::except($request->validated(), 'bukti');
+
+        if ($request->hasFile('bukti')) {
+            $data['bukti'] = $this->simpanBerkas($request, 'bukti', 'bukti');
+        }
+
+        Pengeluaran::create($data);
+
+        return redirect()->route('admin.pengeluaran.index')->with('success', 'Pengeluaran berhasil ditambahkan.');
+    }
+
+    public function edit(Pengeluaran $pengeluaran)
+    {
+        return view('admin.pengeluaran.edit', ['pengeluaran' => $pengeluaran, 'kategoris' => $this->kategoris()]);
+    }
+
+    public function update(PengeluaranRequest $request, Pengeluaran $pengeluaran)
+    {
+        $data = Arr::except($request->validated(), 'bukti');
+
+        if ($request->hasFile('bukti')) {
+            $data['bukti'] = $this->simpanBerkas($request, 'bukti', 'bukti', $pengeluaran->bukti);
+        }
+
+        $pengeluaran->update($data);
+
+        return redirect()->route('admin.pengeluaran.index')->with('success', 'Pengeluaran berhasil diperbarui.');
+    }
+
+    public function destroy(Pengeluaran $pengeluaran)
+    {
+        return $this->hapusAman($pengeluaran, ['bukti']);
+    }
+
+    private function kategoris(): array
+    {
+        return KategoriPengeluaran::orderBy('nama')->pluck('nama', 'id')->all();
     }
 }

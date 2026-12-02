@@ -52,7 +52,12 @@
                     </article>
                 @endforeach
             </div>
-            <div class="fp-empty" data-fp-empty @if($jadwal->isNotEmpty()) hidden @endif><x-fp-i name="chef" :size="32" /><b>Tidak ada porsi</b><span>Belum ada pesanan terkonfirmasi untuk tanggal ini atau pencarian ini.</span></div>
+            <div class="fp-empty" data-fp-empty @if($jadwal->isNotEmpty()) hidden @endif>
+                <x-fp-i name="chef" :size="32" />
+                <b>Tidak ada porsi</b>
+                <span>Belum ada pesanan terkonfirmasi untuk tanggal ini atau pencarian ini.</span>
+                <button type="button" class="fp-btn line sm" data-fp-clear-all style="margin-top:8px">Reset pencarian</button>
+            </div>
             <nav data-fp-pager class="fp-noprint" aria-label="Navigasi halaman"></nav>
         </section>
     </div>
