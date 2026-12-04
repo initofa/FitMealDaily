@@ -14,7 +14,9 @@ class MenuController extends Controller
 
     public function index()
     {
-        return view('admin.menu.index', ['items' => Menu::latest('id')->get()]);
+        return view('admin.menu.index', [
+            'items' => Menu::latest('id')->get(),
+        ]);
     }
 
     public function create()
@@ -30,9 +32,11 @@ class MenuController extends Controller
             $data['foto'] = $this->simpanBerkas($request, 'foto', 'menu');
         }
 
-        Menu::create($data);
+        $menu = Menu::create($data);
 
-        return redirect()->route('admin.menu.index')->with('success', 'Menu Makanan berhasil ditambahkan.');
+        return redirect()
+            ->route('admin.menu.index')
+            ->with('success', "Menu {$menu->label_jenis} \"{$menu->nama}\" berhasil ditambahkan.");
     }
 
     public function edit(Menu $menu)
@@ -50,7 +54,9 @@ class MenuController extends Controller
 
         $menu->update($data);
 
-        return redirect()->route('admin.menu.index')->with('success', 'Menu Makanan berhasil diperbarui.');
+        return redirect()
+            ->route('admin.menu.index')
+            ->with('success', "Menu {$menu->label_jenis} \"{$menu->nama}\" berhasil diperbarui.");
     }
 
     public function destroy(Menu $menu)

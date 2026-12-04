@@ -4,7 +4,10 @@ namespace App\Providers;
 
 use App\Enums\Izin;
 use App\Models\User;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
@@ -38,8 +41,8 @@ class AppServiceProvider extends ServiceProvider
         // Gate (Modul 6): permission + pemeriksaan data target.
         Gate::define('ubah-akun-dapur', fn (User $admin, User $target) => $admin->can(Izin::KelolaAkunDapur->value) && $target->hasRole('dapur'));
 
-        \Illuminate\Pagination\Paginator::defaultView('partials.pagination');
-        \Illuminate\Pagination\Paginator::defaultSimpleView('partials.pagination');
+        Paginator::defaultView('partials.pagination');
+        Paginator::defaultSimpleView('partials.pagination');
 
         // Paginasi untuk Collection (daftar yang dibangun dari ->get()): $koleksi->paginateFm(10)
         if (! Collection::hasMacro('paginateFm')) {
@@ -56,5 +59,24 @@ class AppServiceProvider extends ServiceProvider
                 );
             });
         }
+
+        // Kustomisasi email reset password ke Bahasa Indonesia untuk FitMeal Daily
+        ResetPassword::toMailUsing(function (object $notifiable, string $token) {
+            $url = url(route('password.reset', [
+                'token' => $token,
+                'email' => $notifiable->getEmailForPasswordReset(),
+            ], false));
+
+            $expireMinutes = config('auth.passwords.' . config('auth.defaults.passwords') . '.expire');
+
+            return (new MailMessage)
+                ->subject('Atur Ulang Password - FitMeal Daily')
+                ->greeting('Halo, ' . ($notifiable->name ?? 'Pelanggan FitMeal Daily') . '!')
+                ->line('Kami menerima permintaan untuk mengatur ulang password akun FitMeal Daily Anda.')
+                ->action('Atur Ulang Password', $url)
+                ->line("Tautan reset password ini akan kedaluwarsa dalam {$expireMinutes} menit.")
+                ->line('Jika Anda tidak merasa mengajukan permintaan ini, abaikan saja email ini dan akun Anda tetap aman.')
+                ->salutation("Salam sehat,\nTim FitMeal Daily");
+        });
     }
 }

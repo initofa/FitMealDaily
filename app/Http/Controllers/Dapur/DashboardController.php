@@ -35,9 +35,12 @@ class DashboardController extends Controller
             ->where('status', 'siap_diantar')
             ->latest('siap_pada')->take(10)->get();
 
-        $rekapPaket = $antrean->groupBy(fn ($j) => $j->pesanan->details->first()->nama_item ?? '-')->map->count();
-        $rekapOpsi  = $antrean->flatMap(fn ($j) => $j->pesanan->details->flatMap->kustomisasi)
-            ->groupBy(fn ($k) => $k->kelompok . ': ' . $k->nama)->map->count()->sortKeys();
+        // Pill paket = item utama tiap pesanan (dipakai filter kartu), dijumlah per porsi. Item tambahan tampil di kartu.
+        $rekapPaket = $antrean->groupBy(fn ($j) => $j->pesanan->details->first()->nama_item ?? '-')
+            ->map(fn ($g) => (int) $g->sum(fn ($j) => $j->pesanan->details->first()->qty ?? 1));
+        $rekapOpsi  = $antrean->flatMap(fn ($j) => $j->pesanan->itemHari($j->hari_ke))
+            ->flatMap(fn ($d) => $d->kustomisasi->map(fn ($k) => ['label' => $k->kelompok . ': ' . $k->nama, 'qty' => $d->qty]))
+            ->groupBy('label')->map(fn ($g) => (int) $g->sum('qty'))->sortKeys();
 
         $hari = collect([0, 1, 2])->map(fn ($n) => [
             'tanggal' => today()->addDays($n),

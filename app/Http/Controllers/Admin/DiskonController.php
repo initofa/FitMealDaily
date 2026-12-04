@@ -25,7 +25,10 @@ class DiskonController extends Controller
 
     public function store(DiskonRequest $request)
     {
-        Diskon::create($request->validated());
+        $data = $request->validated();
+        $data['jumlah_terpakai'] = $data['jumlah_terpakai'] ?? 0;
+
+        Diskon::create($data);
 
         return redirect()->route('admin.diskon.index')->with('success', 'Diskon berhasil ditambahkan.');
     }
@@ -37,7 +40,10 @@ class DiskonController extends Controller
 
     public function update(DiskonRequest $request, Diskon $diskon)
     {
-        $diskon->update($request->validated());
+        $data = $request->validated();
+        $data['jumlah_terpakai'] = $diskon->jumlah_terpakai;
+
+        $diskon->update($data);
 
         return redirect()->route('admin.diskon.index')->with('success', 'Diskon berhasil diperbarui.');
     }

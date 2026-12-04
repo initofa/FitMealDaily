@@ -16,6 +16,9 @@ return new class extends Migration {
             $t->decimal('nilai_diskon', 12, 2);
             $t->decimal('maksimal_diskon', 12, 2)->nullable(); // batas potongan untuk tipe persen
             $t->decimal('minimal_transaksi', 12, 2)->default(0);
+            $t->unsignedInteger('kuota_pesanan')->nullable(); // batas maksimal pesanan/pemakaian (null = tanpa batas)
+            $t->unsignedInteger('jumlah_terpakai')->default(0);
+            $t->unsignedInteger('batas_per_pelanggan')->nullable();
             $t->boolean('is_otomatis')->default(true);
             $t->date('tanggal_mulai');
             $t->date('tanggal_selesai');

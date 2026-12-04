@@ -48,6 +48,10 @@
     border: 1px solid rgba(19, 98, 34, .13);
     margin-bottom: 10px;
   }
+  .fm-od-item.is-extra {
+    background: #FFFCF5;
+    border-color: rgba(247, 189, 83, .55);
+  }
   .fm-od-item-top {
     display: flex;
     align-items: baseline;
@@ -56,6 +60,12 @@
     font-weight: 800;
     color: #1E3322;
     font-size: 13.5px;
+  }
+  .fm-od-item-title {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
   }
   .fm-od-item-meta {
     margin-top: 5px;
@@ -79,6 +89,41 @@
     color: #136222;
     font-size: 11.5px;
     font-weight: 700;
+  }
+  .fm-od-kind {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: #EDF6EE;
+    color: #136222;
+    font-size: 11px;
+    font-weight: 800;
+  }
+  .fm-od-kind.k-makanan {
+    background: #FFF8E7;
+    color: #8A5200;
+  }
+  .fm-od-kind.k-minuman {
+    background: #EEF5FB;
+    color: #1E4E79;
+  }
+  .fm-od-day-menu {
+    margin-top: 6px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .fm-od-day-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #F4FAF5;
+    border: 1px solid rgba(19, 98, 34, .15);
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #1E3322;
   }
   .fm-od-pay-row {
     padding: 10px 12px;
@@ -128,6 +173,113 @@
     $urut = array_keys($langkah);
     $posisi = array_search($pesanan->status_pesanan, $urut, true);
     $wa = $pesanan->user->no_wa ? 'https://wa.me/' . Fmt::normalisasiWa($pesanan->user->no_wa) : null;
+
+    // Ambil koleksi detail pesanan secara aman (relasi detailPesanan / details atau fallback tabel detail_pesanan)
+    $rawDetails = collect();
+    if ($pesanan->relationLoaded('detailPesanan') && $pesanan->detailPesanan->isNotEmpty()) {
+        $rawDetails = $pesanan->detailPesanan;
+    } elseif ($pesanan->relationLoaded('details') && $pesanan->details->isNotEmpty()) {
+        $rawDetails = $pesanan->details;
+    } elseif (method_exists($pesanan, 'detailPesanan')) {
+        $loaded = $pesanan->detailPesanan()->get();
+        if ($loaded->isNotEmpty()) {
+            $rawDetails = $loaded;
+        }
+    } elseif (method_exists($pesanan, 'details')) {
+        $loaded = $pesanan->details()->get();
+        if ($loaded->isNotEmpty()) {
+            $rawDetails = $loaded;
+        }
+    }
+
+    if ($rawDetails->isEmpty() && class_exists(\Illuminate\Support\Facades\Schema::class) && \Illuminate\Support\Facades\Schema::hasTable('detail_pesanan')) {
+        try {
+            $rows = \Illuminate\Support\Facades\DB::table('detail_pesanan')
+                ->where('pesanan_id', $pesanan->id)
+                ->get();
+            if ($rows->isNotEmpty()) {
+                $rawDetails = $rows;
+            }
+        } catch (\Throwable $e) {
+            // abaikan jika error query
+        }
+    }
+
+    // Cek apakah satu baris detail_pesanan adalah PAKET HARIAN
+    // (punya paket_diet_id atau qty > 1 yang menyatakan jumlah hari)
+    $adalahBarisPaketHarian = function ($d) {
+        $qtyBaris = max(1, (int) ($d->qty ?? 1));
+        return !empty($d->paket_diet_id) || $qtyBaris > 1;
+    };
+
+    // Normalisasi 1 baris detail_pesanan (disamakan dengan Antrean Masak)
+    $normalisasiDetail = function ($d) use ($pesanan, $adalahBarisPaketHarian) {
+        $isPaketHarian = $adalahBarisPaketHarian($d);
+        $durasiPesanan = max(1, (int) ($pesanan->durasi_hari ?? 1));
+        $qtyBaris = max(1, (int) ($d->qty ?? 1));
+
+        if ($isPaketHarian) {
+            $porsiPerHari = 1;
+            $durasiHari = max($qtyBaris, $durasiPesanan);
+            $modeFinal = 'harian';
+        } else {
+            $porsiPerHari = $qtyBaris;
+            $durasiHari = 1;
+            $modeFinal = 'porsian';
+        }
+
+        $nama = $d->nama_item
+            ?? ($d->paketDiet->nama ?? ($pesanan->paketDiet->nama ?? 'Item Pesanan'));
+        $isiMenu = $d->isi_menu
+            ?? ($d->paketDiet->isi_menu ?? ($pesanan->paketDiet->isi_menu ?? null));
+
+        return (object) [
+            'raw'            => $d,
+            'paket_diet_id'  => $d->paket_diet_id ?? null,
+            'nama_item'      => $nama,
+            'isi_menu'       => $isiMenu,
+            'mode'           => $modeFinal,
+            'hari'           => $durasiHari,
+            'qty'            => $qtyBaris,
+            'porsi'          => $porsiPerHari,
+            'is_extra'       => !$isPaketHarian,
+            'kalori_satuan'  => $d->kalori_satuan ?? null,
+            'subtotal'       => $d->subtotal ?? 0,
+            'kustomisasi'    => collect($d->kustomisasi ?? $d->opsi_kustomisasi ?? $d->kustomisasis ?? []),
+        ];
+    };
+
+    // Jenis item: paket / makanan / minuman
+    $jenisItem = function ($det) {
+        $namaLower = strtolower(trim((string) ($det->nama_item ?? '')));
+        if (!empty($det->paket_diet_id) || ($det->mode ?? '') === 'harian') {
+            return 'paket';
+        }
+        if (preg_match('/\b(wedang|jus|juice|es |teh|kopi|milk|smoothie|infused|air)\b/', $namaLower)) {
+            return 'minuman';
+        }
+        return 'makanan';
+    };
+
+    $labelJenis = fn ($jenis) => $jenis === 'paket' ? 'Paket' : ($jenis === 'minuman' ? 'Minuman' : 'Makanan');
+
+    // Filter item yang berlaku pada hari_ke tertentu:
+    // - Paket harian ($det->mode === 'harian'): berlaku di hari 1..$det->hari
+    // - Porsian makanan/minuman ($det->mode === 'porsian'): hanya berlaku di Hari ke-1
+    $detailsUntukHari = function ($hariKe) use ($rawDetails, $normalisasiDetail) {
+        $hk = max(1, (int) $hariKe);
+        return $rawDetails
+            ->map(fn ($d) => $normalisasiDetail($d))
+            ->filter(function ($det) use ($hk) {
+                if ($det->mode === 'harian') {
+                    return $hk >= 1 && $hk <= max(1, (int) $det->hari);
+                }
+                return $hk === 1;
+            })
+            ->values();
+    };
+
+    $normalizedAllDetails = $rawDetails->map(fn ($d) => $normalisasiDetail($d))->values();
 @endphp
 
 <div class="fp">
@@ -197,15 +349,35 @@
             <section class="fp-card fp-rise">
                 <h2 class="fp-card-title"><x-fp-i name="receipt" :size="20" /> Rincian dan kustomisasi</h2>
 
-                @foreach($pesanan->details as $d)
-                    <div class="fm-od-item">
+                @foreach($normalizedAllDetails as $d)
+                    @php
+                        $jenis = $jenisItem($d);
+                        $labelJ = $labelJenis($jenis);
+                        $rawModel = $d->raw;
+                        $labelJumlahText = (is_object($rawModel) && method_exists($rawModel, 'labelJumlah'))
+                            ? $rawModel->labelJumlah($pesanan->durasi_hari)
+                            : ($d->mode === 'harian'
+                                ? ($d->hari . ' hari · 1 porsi/hari')
+                                : ($d->porsi . ' porsi · porsian (1 kali)'));
+                    @endphp
+                    <div class="fm-od-item {{ !empty($d->is_extra) ? 'is-extra' : '' }}">
                         <div class="fm-od-item-top">
-                            <span>{{ $d->nama_item }} · {{ $d->qty }} hari</span>
+                            <div class="fm-od-item-title">
+                                <span class="fm-od-kind k-{{ $jenis }}">{{ $labelJ }}</span>
+                                <span>{{ $d->nama_item }} · {{ $labelJumlahText }}@if(!empty($d->kalori_satuan)) · {{ number_format($d->kalori_satuan, 0, ',', '.') }} kkal/porsi @endif</span>
+                            </div>
                             <span class="num">{{ Fmt::rp($d->subtotal) }}</span>
                         </div>
-                        @if($d->isi_menu)
-                            <div class="fm-od-item-meta">Menu: {{ $d->isi_menu }}</div>
-                        @endif
+                        <div class="fm-od-item-meta">
+                            @if($d->mode === 'harian')
+                                Paket harian · berlaku Hari ke-1 s/d Hari ke-{{ $d->hari }} ({{ $d->porsi }} porsi/hari)
+                            @else
+                                Porsian (1 kali saja, di Hari ke-1) · {{ $d->porsi }} porsi
+                            @endif
+                            @if(!empty($d->isi_menu))
+                                <br>Menu: {{ $d->isi_menu }}
+                            @endif
+                        </div>
                         @if($d->kustomisasi->isNotEmpty())
                             <div class="fm-od-item-tags">
                                 @foreach($d->kustomisasi as $k)
@@ -290,6 +462,10 @@
                     <div data-fp-scope data-per-page="7">
                         <div data-fp-items>
                             @foreach($pesanan->jadwal as $j)
+                                @php
+                                    $itemHariIni = $detailsUntukHari($j->hari_ke ?? 1);
+                                    $totalPorsiHariIni = $itemHariIni->sum('porsi');
+                                @endphp
                                 <div class="fp-day {{ $j->hari_ini ? 'today' : '' }}" data-fp-item data-no-detail>
                                     <div>
                                         <div class="tg">
@@ -298,7 +474,19 @@
                                         </div>
                                         <div style="margin-top:5px">
                                             @include('partials.fp-badge', ['s' => $j->status, 'label' => $j->status_label])
+                                            <span class="xs muted num" style="margin-left:6px">{{ $totalPorsiHariIni }} porsi</span>
                                         </div>
+                                        @if($itemHariIni->isNotEmpty())
+                                            <div class="fm-od-day-menu">
+                                                @foreach($itemHariIni as $ih)
+                                                    @php $jh = $jenisItem($ih); @endphp
+                                                    <span class="fm-od-day-pill">
+                                                        <span class="fm-od-kind k-{{ $jh }}">{{ $labelJenis($jh) }}</span>
+                                                        <span>{{ $ih->nama_item }} ({{ $ih->porsi }} porsi)</span>
+                                                    </span>
+                                                @endforeach
+                                            </div>
+                                        @endif
                                         @if($j->siap_pada)
                                             <div class="xs muted" style="margin-top:4px">Selesai masak {{ $j->siap_pada->format('d/m H:i') }}</div>
                                         @endif

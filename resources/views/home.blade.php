@@ -131,7 +131,6 @@
     background: rgba(251, 244, 228, 0.12);
     color: var(--cream);
     border-color: rgba(251, 244, 228, 0.28);
-    backdrop-filter: blur(8px);
   }
 
   .btn-glass-light:hover {
@@ -238,9 +237,8 @@
     letter-spacing: 0.24em;
     text-transform: uppercase;
     color: var(--hero-orange);
-    background: rgba(7, 38, 13, 0.58);
+    background: rgba(7, 38, 13, 0.72);
     border: 1px solid rgba(247, 189, 83, 0.36);
-    backdrop-filter: blur(4px);
     padding: 6px 14px;
     border-radius: 999px;
     margin-bottom: 16px;
@@ -647,7 +645,7 @@
     color: var(--muted);
   }
 
-  /* ================= SCROLL REVEAL (PUDAR -> JELAS + GLIDE) ================= */
+  /* ================= SCROLL REVEAL ================= */
   [data-reveal] {
     opacity: 0;
     transform: translateY(28px) scale(0.985);
@@ -793,7 +791,7 @@
     color: var(--muted);
   }
 
-  /* ================= FILTER & PAKET (ANIMASI GESER GAMBAR BESAR & TEKS) ================= */
+  /* ================= FILTER & PILIHAN MENU (PAKET, MAKANAN, MINUMAN) ================= */
   .filter-row {
     display: flex;
     flex-wrap: wrap;
@@ -841,6 +839,12 @@
     border: 1px solid var(--border);
     padding: 4px;
     border-radius: 999px;
+    transition: opacity 0.2s ease;
+  }
+
+  .days-bar.is-disabled {
+    opacity: 0.45;
+    pointer-events: none;
   }
 
   .day-pill {
@@ -934,12 +938,30 @@
     margin-bottom: 10px;
   }
 
+  .paket-type-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--sage-soft);
+    color: var(--forest);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .paket-type-pill.is-drink {
+    background: rgba(22, 91, 122, 0.12);
+    color: #165B7A;
+  }
+
   .paket-cat {
     font-size: 11px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    color: var(--forest);
+    color: var(--muted);
   }
 
   .paket-discount-tag {
@@ -1521,7 +1543,7 @@
     display: block;
   }
 
-  /* ================= MODAL DETAIL PIRING ================= */
+  /* ================= MODAL DETAIL PIRING (HIJAU TANPA BLUR) ================= */
   .conv-dialog {
     position: fixed;
     inset: 0;
@@ -1544,9 +1566,7 @@
   .conv-dlg-backdrop {
     position: absolute;
     inset: 0;
-    background: rgba(172, 172, 172, 0.28);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    background: rgba(7, 38, 13, 0.72);
   }
 
   .conv-dlg-card {
@@ -1561,7 +1581,8 @@
     padding: 28px;
     border-radius: 22px;
     background: var(--surface);
-    border: 1px solid var(--border);
+    border: 1.5px solid rgba(19, 98, 34, 0.28);
+    box-shadow: 0 24px 56px rgba(7, 38, 13, 0.42);
   }
 
   @media (min-width: 640px) {
@@ -1575,14 +1596,20 @@
     position: absolute;
     right: 16px;
     top: 16px;
-    border: 1px solid var(--border);
-    background: var(--surface-alt);
-    color: var(--ink);
+    border: 1px solid rgba(19, 98, 34, 0.24);
+    background: #f3f8f4;
+    color: var(--forest);
     border-radius: 10px;
     padding: 6px 12px;
     font-size: 12px;
     font-weight: 700;
     cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+
+  .conv-dlg-close:hover {
+    background: var(--forest);
+    color: var(--cream);
   }
 
   .conv-dlg-fig {
@@ -1708,13 +1735,14 @@
 @section('content')
 @php
   $f = config('fitmeal');
-  $wa = preg_replace('/\D/', '', $f['wa'] ?? '6281234567890');
+  $wa = preg_replace('/\D/', '', $f['wa'] ?? '6281999925324');
   $namaLokasi = 'SPPG Dapur Ningrat Kemayoran Bangkalan (Jatim)';
   $alamatFix = 'Jl. KH. Moh. Kholil, Kemayoran, Kec. Bangkalan, Kabupaten Bangkalan, Jawa Timur 69116';
   $qMap = $namaLokasi . ', ' . $alamatFix;
   $rpMulai = isset($mulai) && $mulai ? \App\Support\Fmt::rp($mulai) : 'Rp 40.000';
 
-  $rawPakets = collect($pakets ?? $menus ?? $itemMenus ?? [])->values();
+  $rawPakets = collect($pakets ?? [])->values();
+  $rawMenus = collect($menus ?? $itemMenus ?? (class_exists(\App\Models\Menu::class) ? \App\Models\Menu::latest('id')->get() : []))->values();
 
   $rawDiskons = collect($diskons ?? $promos ?? $discounts ?? [])->filter(function ($d) {
     if (is_array($d)) {
@@ -1753,6 +1781,7 @@
   $resolveRealImage = function ($record) {
     $raw = $record->gambar_url
       ?? $record->gambar
+      ?? $record->foto_url
       ?? $record->foto
       ?? $record->foto_menu
       ?? $record->thumbnail
@@ -1794,14 +1823,12 @@
     return asset('storage/' . $clean);
   };
 
-  $beltItems = [];
-  foreach ($rawPakets as $idx => $p) {
-    $katNama = $p->kategori->nama ?? $p->kategori ?? 'Paket Diet';
-    $katLower = strtolower((string) $katNama);
-    $catKey = str_contains($katLower, 'protein') ? 'protein'
-      : (str_contains($katLower, 'low') || str_contains($katLower, 'rendah') || str_contains($katLower, 'kalori') ? 'lowcal'
-      : (str_contains($katLower, 'plant') || str_contains($katLower, 'vegan') || str_contains($katLower, 'sayur') ? 'plant' : 'protein'));
+  $paketItems = [];
+  $seqIdx = 0;
 
+  // 1. Item Paket Diet
+  foreach ($rawPakets as $p) {
+    $katNama = $p->kategori->nama ?? $p->kategori ?? 'Paket Diet';
     $itemHasDiscount = $hasDiscount
       || !empty($p->diskon_persen)
       || !empty($p->potongan_harga)
@@ -1819,36 +1846,86 @@
     $kalori = $p->kalori ?? null;
 
     $details = array_values(array_filter([
+      'Paket Diet',
       is_string($katNama) ? $katNama : null,
       $kalori ? $kalori . ' kkal' : null,
       'Gratis ongkir zona / 5 km',
       $itemDiscountText,
     ]));
 
-    $beltItems[] = [
-      'id' => 'paket-' . ($p->id ?? $idx),
-      'name' => $p->nama ?? $p->nama_menu ?? 'Menu FitMeal',
-      'cat' => $catKey,
+    $paketItems[] = [
+      'id' => 'paket-' . ($p->id ?? $seqIdx),
+      'name' => $p->nama ?? 'Paket Diet FitMeal',
+      'cat' => 'paket',
+      'typeLabel' => 'Paket',
       'catLabel' => (is_string($katNama) ? $katNama : 'Paket Diet') . ($kalori ? ' · ' . $kalori . ' kkal' : ''),
       'rate' => $hargaHari,
       'description' => $p->deskripsi ?? 'Santapan diet harian bergizi seimbang disiapkan segar.',
       'price' => \App\Support\Fmt::rp($hargaHari) . ' / hari',
-      'tier' => ($idx % 5) + 1,
+      'tier' => ($seqIdx % 5) + 1,
       'image' => $realImg,
       'has_discount' => $itemHasDiscount,
       'discount_text' => $itemDiscountText,
       'url' => isset($p->id) ? route('katalog.show', $p) : route('katalog.index'),
+      'ctaText' => 'Pesan Paket →',
       'details' => $details,
     ];
+    $seqIdx++;
   }
 
-  $cardPakets = $beltItems;
-  $firstPaket = $cardPakets[0] ?? null;
+  // Hero 3D Tunnel & Conveyor Belt TETAP maksimal 6 menu paket saja
+  $beltItems = array_slice($paketItems, 0, 6);
+
+  // 2. Gabungan untuk section Pilihan Menu (#katalog): Paket + Makanan + Minuman
+  $showcaseItems = $paketItems;
+  foreach ($rawMenus as $m) {
+    $jenis = ($m->jenis ?? 'makanan') === 'minuman' ? 'minuman' : 'makanan';
+    $typeLabel = $jenis === 'minuman' ? 'Minuman' : 'Makanan';
+    $realImg = $resolveRealImage($m);
+    $hargaSatuan = (int) round((float) ($m->harga ?? 0));
+    $kalori = $m->kalori ?? null;
+    $waktu = $m->estimasi_waktu_masak ?? null;
+
+    $subInfo = array_values(array_filter([
+      $kalori ? $kalori . ' kkal' : null,
+      $waktu ? $waktu . ' menit' : null,
+    ]));
+
+    $details = array_values(array_filter([
+      'Menu ' . $typeLabel,
+      $kalori ? $kalori . ' kkal / porsi' : null,
+      $waktu ? 'Waktu siap ' . $waktu . ' menit' : null,
+      'Disiapkan segar setiap hari',
+    ]));
+
+    $showcaseItems[] = [
+      'id' => 'menu-' . ($m->id ?? $seqIdx),
+      'name' => $m->nama ?? 'Menu FitMeal',
+      'cat' => $jenis,
+      'typeLabel' => $typeLabel,
+      'catLabel' => count($subInfo) ? implode(' · ', $subInfo) : ('Menu ' . $typeLabel . ' Sehat'),
+      'rate' => $hargaSatuan,
+      'description' => $m->deskripsi ?: ('Menu ' . strtolower($typeLabel) . ' diet sehat yang diracik segar dengan takaran nutrisi terukur.'),
+      'price' => $hargaSatuan > 0
+        ? (\App\Support\Fmt::rp($hargaSatuan) . ($jenis === 'minuman' ? ' / botol' : ' / porsi'))
+        : 'Menu Paket',
+      'tier' => ($seqIdx % 5) + 1,
+      'image' => $realImg,
+      'has_discount' => false,
+      'discount_text' => null,
+      'url' => route('katalog.index'),
+      'ctaText' => 'Pesan Menu →',
+      'details' => $details,
+    ];
+    $seqIdx++;
+  }
+
+  $firstPaket = $showcaseItems[0] ?? null;
 @endphp
 
   <div class="section-jump-veil" aria-hidden="true"></div>
 
-  <!-- ============ 1. HERO UTAMA: FITMEAL DAILY 3D TUNNEL ============ -->
+  <!-- ============ 1. HERO UTAMA: FITMEAL DAILY 3D TUNNEL (6 PAKET) ============ -->
   <section class="fitmeal-hero" id="heroFitmeal" aria-label="FitMeal Daily 3D Menu Showcase">
     <div class="tunnel-grid" aria-hidden="true"></div>
     <div class="tunnel-glow" aria-hidden="true"></div>
@@ -1862,12 +1939,12 @@
 
       @if($hasDiscount)
         <div>
-          <a href="#paket" class="discount-banner-pill" data-nav-scroll>{{ $discountLabelText }}</a>
+          <a href="#katalog" class="discount-banner-pill" data-nav-scroll>{{ $discountLabelText }}</a>
         </div>
       @endif
 
       <div class="hero-actions">
-        <a href="#paket" class="btn btn-accent btn-xl" data-nav-scroll>Mulai Pilih Paket →</a>
+        <a href="#katalog" class="btn btn-accent btn-xl" data-nav-scroll>Mulai Pilih Paket →</a>
         <a href="#cara-pesan" class="btn btn-glass-light btn-xl" data-nav-scroll>Cara Pesan</a>
       </div>
     </div>
@@ -1880,7 +1957,7 @@
     </div>
   </section>
 
-  <!-- ============ 2. CONVEYOR MELINGKAR DI BAWAH NAVBAR ============ -->
+  <!-- ============ 2. CONVEYOR MELINGKAR DI BAWAH NAVBAR (6 MENU PAKET) ============ -->
   <section class="below-nav-conveyor" id="menu-berputar" aria-label="Menu melingkar FitMeal Daily">
     <div class="wrap">
       <div id="conv-hero" class="conv-hero">
@@ -1990,23 +2067,24 @@
     </div>
   </section>
 
-  <!-- ============ 4. KATALOG PAKET (GAMBAR BESAR & TEKS) ============ -->
-  <section class="sect alt" id="paket">
+  <!-- ============ 4. KATALOG: PILIHAN MENU (PAKET, MAKANAN, MINUMAN) ============ -->
+  <section class="sect alt" id="katalog">
     <div class="wrap">
       <header class="sect-h" data-reveal style="--reveal-delay: 0ms;">
-        <span class="eyebrow">Pilihan Paket</span>
-        <h2>Paket Diet Harian</h2>
+        <span class="eyebrow">Katalog FitMeal</span>
+        <h2>Pilihan Menu</h2>
+        <p>Jelajahi paket langganan diet harian, hidangan makanan sehat, dan minuman segar racikan dapur kami.</p>
       </header>
 
       <div class="filter-row" data-reveal style="--reveal-delay: 80ms;">
-        <div class="filter-bar" role="group" aria-label="Filter kategori diet">
-          <button type="button" class="filter-btn is-active" data-filter="all">Semua Paket</button>
-          <button type="button" class="filter-btn" data-filter="protein">High Protein</button>
-          <button type="button" class="filter-btn" data-filter="lowcal">Low Calorie</button>
-          <button type="button" class="filter-btn" data-filter="plant">Plant Based</button>
+        <div class="filter-bar" role="group" aria-label="Filter kategori katalog">
+          <button type="button" class="filter-btn is-active" data-filter="all">Semua</button>
+          <button type="button" class="filter-btn" data-filter="paket">Paket</button>
+          <button type="button" class="filter-btn" data-filter="makanan">Makanan</button>
+          <button type="button" class="filter-btn" data-filter="minuman">Minuman</button>
         </div>
 
-        <div class="days-bar" role="group" aria-label="Durasi hari paket">
+        <div class="days-bar" id="showcaseDaysBar" role="group" aria-label="Durasi hari paket">
           <button type="button" class="day-pill is-active" data-days="1">1 Hari</button>
           <button type="button" class="day-pill" data-days="3">3 Hari</button>
           <button type="button" class="day-pill" data-days="7">7 Hari</button>
@@ -2014,11 +2092,14 @@
         </div>
       </div>
 
-      @if(count($cardPakets) > 0 && $firstPaket)
+      @if(count($showcaseItems) > 0 && $firstPaket)
         <div class="paket-showcase" id="paketShowcase" data-reveal style="--reveal-delay: 120ms;">
           <div class="paket-showcase-left" id="paketShowcaseActiveCol">
             <div class="paket-text-stage" id="paketTextStage">
               <div class="paket-showcase-badge-row">
+                <span class="paket-type-pill {{ $firstPaket['cat'] === 'minuman' ? 'is-drink' : '' }}" id="showcaseTypeBadge">
+                  {{ $firstPaket['typeLabel'] }}
+                </span>
                 <span class="paket-cat" id="showcaseCat">{{ $firstPaket['catLabel'] }}</span>
                 <span class="paket-discount-tag" id="showcaseDiscount" style="{{ !empty($firstPaket['has_discount']) ? '' : 'display:none;' }}">
                   {{ $firstPaket['discount_text'] ?? 'Dapatkan Diskon' }}
@@ -2030,28 +2111,34 @@
 
               <div class="paket-showcase-price-box">
                 <span class="paket-showcase-price num" id="showcasePrice" data-rate="{{ $firstPaket['rate'] }}">
-                  Rp {{ number_format($firstPaket['rate'], 0, ',', '.') }}
+                  @if($firstPaket['cat'] === 'paket')
+                    Rp {{ number_format($firstPaket['rate'], 0, ',', '.') }}
+                  @else
+                    {{ $firstPaket['price'] }}
+                  @endif
                 </span>
-                <span class="paket-showcase-meta" id="showcaseMeta">1 hari · gratis ongkir zona / 5 km</span>
+                <span class="paket-showcase-meta" id="showcaseMeta">
+                  {{ $firstPaket['cat'] === 'paket' ? '1 hari · gratis ongkir zona / 5 km' : 'Disiapkan segar · gratis ongkir zona / 5 km' }}
+                </span>
               </div>
 
               <div class="paket-showcase-actions">
-                <a href="{{ $firstPaket['url'] }}" class="btn btn-accent btn-xl" id="showcaseOrderBtn">Pesan Paket →</a>
-                <button type="button" class="btn btn-line btn-xl" id="showcaseDetailBtn" data-open-dish="0">Lihat Detail</button>
+                <a href="{{ $firstPaket['url'] }}" class="btn btn-accent btn-xl" id="showcaseOrderBtn">{{ $firstPaket['ctaText'] }}</a>
+                <button type="button" class="btn btn-line btn-xl" id="showcaseDetailBtn" data-open-showcase="0">Lihat Detail</button>
               </div>
             </div>
 
             <div class="paket-thumbs-row">
               <button type="button" class="paket-nav-arrow" id="paketPrevBtn" aria-label="Geser ke kiri">‹</button>
-              <div class="paket-thumbs-strip" id="showcaseThumbs" role="tablist" aria-label="Pilih paket diet">
-                @foreach($cardPakets as $idx => $cp)
+              <div class="paket-thumbs-strip" id="showcaseThumbs" role="tablist" aria-label="Pilih item katalog">
+                @foreach($showcaseItems as $idx => $cp)
                   <button
                     type="button"
                     class="paket-thumb-item {{ $idx === 0 ? 'is-selected' : '' }}"
                     data-showcase-thumb="{{ $idx }}"
                     data-cat="{{ $cp['cat'] }}"
                     aria-label="Pilih {{ $cp['name'] }}"
-                    title="{{ $cp['name'] }}"
+                    title="{{ $cp['name'] }} ({{ $cp['typeLabel'] }})"
                   >
                     @if(!empty($cp['image']))
                       <img
@@ -2100,9 +2187,9 @@
               <path d="M12 22V12"/>
             </svg>
           </div>
-          <p>Belum ada paket pada kategori ini, tapi kamu tetap bisa jelajahi semua menu atau buka katalog lengkap.</p>
+          <p>Belum ada item pada kategori ini, tapi kamu tetap bisa jelajahi semua pilihan menu atau buka katalog lengkap.</p>
           <div style="margin-top:18px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
-            <button type="button" class="btn btn-line" id="resetFilterAllBtn">Tampilkan Semua Paket</button>
+            <button type="button" class="btn btn-line" id="resetFilterAllBtn">Tampilkan Semua</button>
             <a href="{{ route('katalog.index') }}" class="btn btn-primary">Buka Katalog Lengkap →</a>
           </div>
         </div>
@@ -2115,12 +2202,12 @@
               <path d="M12 22V12"/>
             </svg>
           </div>
-          <p>Belum ada data menu paket yang tersedia di database.</p>
+          <p>Belum ada data paket, makanan, atau minuman yang tersedia di database.</p>
         </div>
       @endif
 
       <div data-reveal style="--reveal-delay: 140ms;text-align:center;margin-top:28px;">
-        <a href="{{ route('katalog.index') }}" class="btn btn-primary btn-xl">Lihat Semua Paket Katalog →</a>
+        <a href="{{ route('katalog.index') }}" class="btn btn-primary btn-xl">Lihat Semua Katalog →</a>
       </div>
     </div>
   </section>
@@ -2176,7 +2263,7 @@
         <article class="testi-card" data-reveal style="--reveal-delay: 220ms;">
           <div>
             <div class="testi-stars" aria-label="5 dari 5 bintang">★★★★★</div>
-            <p class="testi-quote">"Bisa ganti karbohidrat sesuai target diet dan struk digitalnya rapi. Menu sayurannya segar setiap pagi."</p>
+            <p class="testi-quote">"Bisa ganti karbohidrat sesuai target diet dan struk digitalnya rapi. Menu sayur dan jusnya segar setiap pagi."</p>
           </div>
           <div class="testi-user">
             <span class="testi-avatar" aria-hidden="true">
@@ -2201,7 +2288,7 @@
       <header class="sect-h" data-reveal style="--reveal-delay: 0ms;">
         <span class="eyebrow">Lokasi &amp; Kontak</span>
         <h2>Temukan {{ $f['nama'] ?? 'FitMeal Daily' }}</h2>
-        <p>Hubungi admin untuk informasi paket, promo, atau jadwal pengiriman.</p>
+        <p>Hubungi admin untuk informasi katalog, promo, atau jadwal pengiriman.</p>
       </header>
 
       <div class="loc">
@@ -2237,7 +2324,7 @@
                 </svg>
               </span>
               <div>
-                <b>WhatsApp Admin</b>
+                <b>WhatsApp</b>
                 <a href="https://wa.me/{{ $wa }}" target="_blank" rel="noopener">+{{ $wa }}</a>
               </div>
             </li>
@@ -2256,7 +2343,7 @@
           </ul>
 
           <div class="loc-acts">
-            <a href="https://wa.me/{{ $wa }}?text={{ rawurlencode('Halo ' . ($f['nama'] ?? 'FitMeal Daily') . ', saya ingin bertanya tentang paket katering.') }}" target="_blank" rel="noopener" class="btn btn-wa">
+            <a href="https://wa.me/{{ $wa }}?text={{ rawurlencode('Halo ' . ($f['nama'] ?? 'FitMeal Daily') . ', saya ingin bertanya tentang katalog katering.') }}" target="_blank" rel="noopener" class="btn btn-wa">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2Zm5.82 14.01c-.24.68-1.41 1.3-1.95 1.38-.5.08-1.13.11-1.82-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.17-4.94-4.36-.14-.19-1.18-1.57-1.18-3 0-1.43.75-2.13 1.02-2.42.27-.29.58-.36.77-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.82 2.01.89 2.16.07.14.12.31.02.5-.1.19-.15.31-.29.48-.14.17-.3.38-.43.51-.14.14-.29.3-.12.58.17.29.75 1.24 1.61 2.01 1.11.99 2.04 1.29 2.33 1.44.29.14.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.38-.24.65-.14.27.1 1.68.79 1.97.94.29.14.48.22.55.34.07.12.07.69-.17 1.37Z"/>
               </svg>
@@ -2281,7 +2368,7 @@
     </div>
   </section>
 
-  <!-- MODAL DETAIL PIRING -->
+  <!-- MODAL DETAIL PIRING (HIJAU TANPA BLUR) -->
   <div id="conv-dialog" class="conv-dialog" role="dialog" aria-modal="true" aria-labelledby="conv-dlg-title" hidden>
     <div class="conv-dlg-backdrop" data-close></div>
     <div class="conv-dlg-card">
@@ -2297,7 +2384,7 @@
         <ul id="conv-dlg-details" class="conv-dlg-chips"></ul>
         <div class="conv-dlg-foot">
           <p id="conv-dlg-price" class="conv-dlg-price num"></p>
-          <a id="conv-dlg-cta" href="{{ route('katalog.index') }}" class="btn btn-accent">Pesan Paket</a>
+          <a id="conv-dlg-cta" href="{{ route('katalog.index') }}" class="btn btn-accent">Pesan Sekarang</a>
         </div>
       </div>
     </div>
@@ -2308,6 +2395,7 @@
 <script>
   (function () {
     const BELT_ITEMS = @json($beltItems);
+    const SHOWCASE_ITEMS = @json($showcaseItems);
 
     /* ================= SMOOTH SCROLL ANTAR SECTION ================= */
     const navLinks = Array.from(document.querySelectorAll("[data-nav-scroll]"));
@@ -2406,19 +2494,19 @@
     const dlgDetails = document.getElementById("conv-dlg-details");
     const dlgPrice = document.getElementById("conv-dlg-price");
     const dlgCta = document.getElementById("conv-dlg-cta");
-    let openIdx = null;
+    let isDialogOpen = false;
     let onDialogCloseCallback = null;
 
-    function openDishModal(idx, onCloseCb) {
-      const item = BELT_ITEMS[idx];
+    function openDishModal(item, idx, totalCount, onCloseCb) {
       if (!item || !dlg) return;
-      openIdx = idx;
+      isDialogOpen = true;
       onDialogCloseCallback = onCloseCb || null;
-      dlgNum.textContent = `${String(idx + 1).padStart(2, "0")} / ${String(BELT_ITEMS.length).padStart(2, "0")}`;
+      dlgNum.textContent = `${String(idx + 1).padStart(2, "0")} / ${String(totalCount).padStart(2, "0")} · ${(item.typeLabel || "Katalog").toUpperCase()}`;
       dlgTitle.textContent = item.name;
       dlgDesc.textContent = item.description || "";
       dlgPrice.textContent = item.price;
       dlgCta.href = item.url;
+      dlgCta.textContent = item.cat === "paket" ? "Pesan Paket" : "Pesan Menu";
       dlgRing.className = `conv-dlg-ring t${item.tier}`;
       dlgDot.className = `conv-chip-dot t${item.tier}`;
 
@@ -2448,12 +2536,12 @@
     }
 
     function closeDishModal() {
-      if (openIdx === null) return;
+      if (!isDialogOpen) return;
       dlg.classList.remove("is-open");
-      openIdx = null;
+      isDialogOpen = false;
       document.body.style.overflow = "";
       setTimeout(() => {
-        if (openIdx === null) dlg.hidden = true;
+        if (!isDialogOpen) dlg.hidden = true;
       }, 200);
       if (typeof onDialogCloseCallback === "function") {
         onDialogCloseCallback();
@@ -2466,17 +2554,17 @@
     });
     dlgClose?.addEventListener("click", closeDishModal);
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && openIdx !== null) closeDishModal();
+      if (e.key === "Escape" && isDialogOpen) closeDishModal();
     });
 
-    document.querySelectorAll("[data-open-dish]").forEach((btn) => {
+    document.querySelectorAll("[data-open-showcase]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const idx = parseInt(btn.getAttribute("data-open-dish"), 10);
-        openDishModal(idx);
+        const idx = parseInt(btn.getAttribute("data-open-showcase"), 10);
+        openDishModal(SHOWCASE_ITEMS[idx], idx, SHOWCASE_ITEMS.length);
       });
     });
 
-    /* ================= 1. HERO UTAMA: FITMEAL DAILY 3D TUNNEL ================= */
+    /* ================= 1. HERO UTAMA: FITMEAL DAILY 3D TUNNEL (6 PAKET) ================= */
     const hero = document.getElementById("heroFitmeal");
     const plane = document.getElementById("tunnelPlane");
     const center = document.getElementById("tunnelCenter");
@@ -2506,7 +2594,7 @@
           <div class="tunnel-label"><span>${item.name}</span></div>
         `;
         el.addEventListener("click", () => {
-          openDishModal(dishIdx);
+          openDishModal(BELT_ITEMS[dishIdx], dishIdx, BELT_ITEMS.length);
         });
         plane.appendChild(el);
 
@@ -2627,7 +2715,7 @@
       requestAnimationFrame(renderHero);
     }
 
-    /* ================= SCROLL REVEAL (PUDAR -> JELAS) ================= */
+    /* ================= SCROLL REVEAL ================= */
     const revealEls = Array.from(document.querySelectorAll("[data-reveal]"));
 
     function showElementSmooth(el) {
@@ -2666,8 +2754,9 @@
       }, { passive: true });
     }
 
-    /* ================= SHOWCASE PAKET (ANIMASI GESER GAMBAR BESAR & TEKS) ================= */
+    /* ================= SHOWCASE PILIHAN MENU (PAKET, MAKANAN, MINUMAN) ================= */
     const filterBtns = Array.from(document.querySelectorAll(".filter-btn"));
+    const daysBar = document.getElementById("showcaseDaysBar");
     const dayPills = Array.from(document.querySelectorAll(".days-bar .day-pill"));
     const thumbBtns = Array.from(document.querySelectorAll("[data-showcase-thumb]"));
     const prevBtn = document.getElementById("paketPrevBtn");
@@ -2677,6 +2766,7 @@
     const resetFilterAllBtn = document.getElementById("resetFilterAllBtn");
 
     const paketTextStage = document.getElementById("paketTextStage");
+    const showcaseTypeBadgeEl = document.getElementById("showcaseTypeBadge");
     const showcaseCatEl = document.getElementById("showcaseCat");
     const showcaseDiscountEl = document.getElementById("showcaseDiscount");
     const showcaseTitleEl = document.getElementById("showcaseTitle");
@@ -2727,7 +2817,15 @@
 
     function applyTextContent(item, idx) {
       if (!item) return;
-      if (showcaseCatEl) showcaseCatEl.textContent = item.catLabel || "Paket Diet";
+
+      const isPaket = item.cat === "paket";
+      const isDrink = item.cat === "minuman";
+
+      if (showcaseTypeBadgeEl) {
+        showcaseTypeBadgeEl.textContent = item.typeLabel || "Paket";
+        showcaseTypeBadgeEl.classList.toggle("is-drink", isDrink);
+      }
+      if (showcaseCatEl) showcaseCatEl.textContent = item.catLabel || "";
       if (showcaseDiscountEl) {
         if (item.has_discount) {
           showcaseDiscountEl.textContent = item.discount_text || "Dapatkan Diskon";
@@ -2738,22 +2836,38 @@
       }
       if (showcaseTitleEl) showcaseTitleEl.textContent = item.name || "";
       if (showcaseDescEl) showcaseDescEl.textContent = item.description || "";
+
+      if (daysBar) {
+        daysBar.classList.toggle("is-disabled", !isPaket);
+      }
+
       if (showcasePriceEl) {
         showcasePriceEl.setAttribute("data-rate", String(item.rate || 0));
-        showcasePriceEl.textContent = fmtRp((item.rate || 0) * activeDays);
+        if (isPaket) {
+          showcasePriceEl.textContent = fmtRp((item.rate || 0) * activeDays);
+        } else {
+          showcasePriceEl.textContent = item.price || "Menu Paket";
+        }
       }
+
       if (showcaseMetaEl) {
-        showcaseMetaEl.textContent = `${activeDays} hari · gratis ongkir zona / 5 km`;
+        showcaseMetaEl.textContent = isPaket
+          ? `${activeDays} hari · gratis ongkir zona / 5 km`
+          : `Disiapkan segar · gratis ongkir zona / 5 km`;
       }
-      if (showcaseOrderBtn) showcaseOrderBtn.href = item.url || "#";
-      if (showcaseDetailBtn) showcaseDetailBtn.setAttribute("data-open-dish", String(idx));
+
+      if (showcaseOrderBtn) {
+        showcaseOrderBtn.href = item.url || "#";
+        showcaseOrderBtn.textContent = item.ctaText || (isPaket ? "Pesan Paket →" : "Pesan Menu →");
+      }
+      if (showcaseDetailBtn) showcaseDetailBtn.setAttribute("data-open-showcase", String(idx));
       if (showcaseNoteEl) {
         showcaseNoteEl.textContent = `Menu ${item.name} disiapkan segar · gratis ongkir wilayah sesuai zona / 5 km.`;
       }
     }
 
     function setShowcaseIdx(nextIdx, explicitDir = null) {
-      const item = BELT_ITEMS[nextIdx];
+      const item = SHOWCASE_ITEMS[nextIdx];
       if (!item) return;
 
       const prevIdx = activeShowcaseIdx;
@@ -2809,7 +2923,8 @@
     }
 
     function refreshShowcasePrices() {
-      if (!showcasePriceEl) return;
+      const item = SHOWCASE_ITEMS[activeShowcaseIdx];
+      if (!item || item.cat !== "paket" || !showcasePriceEl) return;
       const rate = parseInt(showcasePriceEl.getAttribute("data-rate") || "0", 10);
       showcasePriceEl.textContent = fmtRp(rate * activeDays);
       if (showcaseMetaEl) {
@@ -2894,17 +3009,17 @@
       });
     });
 
-    if (BELT_ITEMS.length > 0) {
-      applyTextContent(BELT_ITEMS[0], 0);
+    if (SHOWCASE_ITEMS.length > 0) {
+      applyTextContent(SHOWCASE_ITEMS[0], 0);
       if (plateStage) {
         plateStage.innerHTML = "";
-        const initialSlide = createSlideNode(BELT_ITEMS[0]);
+        const initialSlide = createSlideNode(SHOWCASE_ITEMS[0]);
         initialSlide.setAttribute("data-active-slide", "");
         plateStage.appendChild(initialSlide);
       }
     }
 
-    /* ================= CONVEYOR BELT ================= */
+    /* ================= CONVEYOR BELT (6 MENU PAKET) ================= */
     const convSection = document.getElementById("conv-hero");
     const stage = document.getElementById("conv-stage");
     const platesLayer = document.getElementById("conv-plates-layer");
@@ -3248,7 +3363,7 @@
         btn.addEventListener("click", () => {
           isModalOpen = true;
           setActive(idx);
-          openDishModal(idx, () => {
+          openDishModal(BELT_ITEMS[idx], idx, BELT_ITEMS.length, () => {
             isModalOpen = false;
             hoverPlateIdx = null;
             setActive(null);

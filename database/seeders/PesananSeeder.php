@@ -163,8 +163,14 @@ class PesananSeeder extends Seeder
                     'paket_diet_id' => $paket->id,
                     'nama_item'     => $paket->nama,
                     'isi_menu'      => $isiMenu[$paket->id] ?? null,
-                    'harga_satuan'  => $hargaSatuan,
-                    'qty'           => $durasi,
+                    'jenis_item'    => 'paket',
+                    'harga_satuan'  => $hargaSatuan + $tambahan,   // per porsi per hari, sudah termasuk opsi
+                    'kalori_satuan' => $paket->kalori,
+                    'opsi_terpilih' => json_encode(array_map(fn ($o) => [
+                        'id' => $o->id, 'kelompok' => $o->kelompok, 'nama' => $o->nama,
+                        'tambahan_harga' => (float) $o->tambahan_harga, 'tambahan_kalori' => (int) ($o->tambahan_kalori ?? 0),
+                    ], $dipilih)),
+                    'qty'           => 1,                           // porsi per hari (durasi ada di pesanan)
                     'subtotal'      => $subtotal,
                     'created_at'    => $dibuat,
                     'updated_at'    => $dibuat,
@@ -177,6 +183,7 @@ class PesananSeeder extends Seeder
                         'kelompok'            => $o->kelompok,
                         'nama'                => $o->nama,
                         'tambahan_harga'      => $o->tambahan_harga,
+                        'tambahan_kalori'     => (int) ($o->tambahan_kalori ?? 0),
                         'created_at'          => $dibuat,
                         'updated_at'          => $dibuat,
                     ]);

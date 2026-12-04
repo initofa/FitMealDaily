@@ -17,7 +17,73 @@
     <link rel="stylesheet" href="{{ asset('css/landing.css') }}?v=26">
     <link rel="stylesheet" href="{{ asset('css/fitmeal-ui.css') }}?v=28">
     <style>
-        /* Navbar Kapsul Mengambang (Guest & Login Pelanggan / Dapur) */
+        /* ================= NOTIFIKASI (TOAST) TANPA BACKGROUND ================= */
+        .swal2-container.fm-toast-container,
+        body.swal2-toast-shown .swal2-container.fm-toast-container,
+        body.swal2-toast-shown .swal2-container.fm-toast-container.swal2-backdrop-show,
+        body.swal2-toast-shown .swal2-container.fm-toast-container.swal2-top-end {
+            background: none !important;
+            background-color: transparent !important;
+            background-image: none !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            box-shadow: none !important;
+            border: 0 !important;
+            filter: none !important;
+            pointer-events: none !important;
+        }
+        /* Container hanya seukuran toast, bukan kolom penuh di sisi kanan */
+        .swal2-container.fm-toast-container {
+            inset: 0 0 auto auto !important;
+            width: auto !important;
+            height: auto !important;
+            padding: 12px !important;
+        }
+        .swal2-container.fm-toast-container::before,
+        .swal2-container.fm-toast-container::after {
+            display: none !important;
+            content: none !important;
+        }
+        .swal2-container.fm-toast-container .swal2-popup {
+            pointer-events: auto;
+        }
+        .swal2-popup.swal2-toast.fm-swal-toast {
+            background: #FFFFFF !important;
+            background-color: #FFFFFF !important;
+            border: 1px solid rgba(19, 98, 34, .12) !important;
+            border-radius: 14px !important;
+            box-shadow: 0 10px 30px rgba(7, 38, 13, .18), 0 2px 6px rgba(7, 38, 13, .08) !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            padding: 12px 18px !important;
+            margin-top: 8px !important;
+        }
+        .fm-swal-toast .swal2-title {
+            color: #1E3322 !important;
+            font-size: 13.5px !important;
+            font-weight: 700 !important;
+        }
+        .fm-swal-toast .swal2-timer-progress-bar {
+            background: rgba(19, 98, 34, .35) !important;
+        }
+
+        /* Modal non-toast: lapisan teratas & backdrop gelap standar tanpa blur putih */
+        .swal2-container:not(.fm-toast-container),
+        .swal2-container:not(.fm-toast-container).swal2-backdrop-show {
+            z-index: 2147483647 !important;
+            background: rgba(7, 38, 13, 0.52) !important;
+            background-color: rgba(7, 38, 13, 0.52) !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            pointer-events: auto !important;
+        }
+        .swal2-container:not(.fm-toast-container) .swal2-popup,
+        .swal2-container:not(.fm-toast-container) .swal2-actions,
+        .swal2-container:not(.fm-toast-container) button {
+            pointer-events: auto !important;
+        }
+
+        /* Navbar Kapsul Mengambang Efek Glass (Guest & Login Pelanggan / Dapur) */
         .fm-float-nav-wrap {
             position: fixed;
             top: 14px;
@@ -33,13 +99,16 @@
             max-width: 1120px;
             margin: 0 auto;
             height: 60px;
-            padding: 0 14px;
+            padding: 0 16px;
             border-radius: 999px;
-            background: rgba(251, 244, 228, 0.94);
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
-            border: 1px solid rgba(19, 98, 34, 0.18);
-            box-shadow: 0 14px 34px rgba(7, 38, 13, 0.24);
+            background: linear-gradient(135deg, rgba(251, 244, 228, 0.72), rgba(241, 248, 242, 0.62));
+            backdrop-filter: blur(20px) saturate(165%);
+            -webkit-backdrop-filter: blur(20px) saturate(165%);
+            border: 1px solid rgba(255, 255, 255, 0.72);
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.85),
+                inset 0 -1px 0 rgba(19, 98, 34, 0.12),
+                0 14px 34px rgba(7, 38, 13, 0.16);
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -63,7 +132,7 @@
             height: 36px;
             border-radius: 50%;
             object-fit: cover;
-            background: #ffffff;
+            background: rgba(255, 255, 255, 0.85);
             padding: 2px;
             display: block;
             flex-shrink: 0;
@@ -77,19 +146,56 @@
         }
 
         .fm-nav-links a {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
             text-decoration: none;
-            color: #526856;
+            color: #425946;
             font-size: 13px;
             font-weight: 600;
             padding: 7px 14px;
             border-radius: 999px;
-            transition: color 0.18s ease, background 0.18s ease;
+            transition: color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
         }
 
         .fm-nav-links a:hover,
         .fm-nav-links a.is-current {
             color: #136222;
-            background: rgba(94, 163, 97, 0.2);
+            background: rgba(255, 255, 255, 0.58);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+        }
+
+        /* Badge Jumlah Keranjang Realtime */
+        @keyframes fmBadgePop {
+            0% { transform: scale(0.72); }
+            60% { transform: scale(1.18); }
+            100% { transform: scale(1); }
+        }
+
+        .fm-nav-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 19px;
+            height: 19px;
+            padding: 0 5px;
+            border-radius: 999px;
+            background: #136222;
+            color: #ffffff;
+            font-size: 10.5px;
+            font-weight: 800;
+            line-height: 1;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .fm-nav-badge[hidden],
+        .fm-dock-badge[hidden] {
+            display: none !important;
+        }
+
+        .fm-nav-badge.is-pop,
+        .fm-dock-badge.is-pop {
+            animation: fmBadgePop 0.28s cubic-bezier(.34, 1.56, .64, 1);
         }
 
         @media (max-width: 820px) {
@@ -127,23 +233,27 @@
         }
 
         .fm-nav-btn-outline {
-            background: transparent;
+            background: rgba(255, 255, 255, 0.45);
             color: #136222;
-            border-color: rgba(19, 98, 34, 0.28);
+            border-color: rgba(19, 98, 34, 0.24);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
         }
 
         .fm-nav-btn-outline:hover {
-            background: rgba(94, 163, 97, 0.2);
+            background: rgba(255, 255, 255, 0.72);
             border-color: #136222;
         }
 
         .fm-nav-btn-accent {
-            background: #f7bd53;
+            background: rgba(247, 189, 83, 0.92);
             color: #1e3322;
+            border-color: rgba(255, 255, 255, 0.55);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
         }
 
         .fm-nav-btn-accent:hover {
-            background: #e5a536;
+            background: #f7bd53;
         }
 
         .fm-floating-dock {
@@ -155,11 +265,13 @@
             min-height: 62px;
             padding: 4px 6px;
             border-radius: 999px;
-            background: rgba(255, 253, 248, 0.96);
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
-            border: 1px solid rgba(19, 98, 34, 0.18);
-            box-shadow: 0 12px 30px rgba(7, 38, 13, 0.22);
+            background: linear-gradient(135deg, rgba(255, 253, 248, 0.78), rgba(241, 248, 242, 0.68));
+            backdrop-filter: blur(20px) saturate(165%);
+            -webkit-backdrop-filter: blur(20px) saturate(165%);
+            border: 1px solid rgba(255, 255, 255, 0.72);
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.85),
+                0 12px 30px rgba(7, 38, 13, 0.16);
             display: grid;
             grid-template-columns: repeat(4, 1fr);
             align-items: center;
@@ -172,6 +284,7 @@
         }
 
         .fm-floating-dock a {
+            position: relative;
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -181,7 +294,7 @@
             font-size: 10.5px;
             font-weight: 700;
             line-height: 1.1;
-            color: #526856;
+            color: #425946;
             min-height: 50px;
             padding: 4px 2px;
             border-radius: 18px;
@@ -191,7 +304,27 @@
         .fm-floating-dock a:hover,
         .fm-floating-dock a.is-current {
             color: #136222;
-            background: rgba(94, 163, 97, 0.2);
+            background: rgba(255, 255, 255, 0.6);
+        }
+
+        .fm-dock-badge {
+            position: absolute;
+            top: 4px;
+            right: calc(50% - 21px);
+            min-width: 17px;
+            height: 17px;
+            padding: 0 4px;
+            border-radius: 999px;
+            background: #136222;
+            color: #ffffff;
+            border: 1.5px solid #ffffff;
+            font-size: 9.5px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+            font-variant-numeric: tabular-nums;
         }
 
         html,
@@ -523,10 +656,11 @@
 
 @elseif($isPelanggan)
     @php
-        $onBeranda = request()->routeIs('home');
-        $onKatalog = request()->routeIs('katalog.*', 'checkout.*');
-        $onPesanan = request()->routeIs('pesanan.*', 'struk.*');
-        $onProfil  = request()->routeIs('akun.*', 'profile.*');
+        $onBeranda   = request()->routeIs('home');
+        $onKatalog   = request()->routeIs('katalog.*');
+        $onKeranjang = request()->routeIs('keranjang.*', 'checkout.*');
+        $onProfil    = request()->routeIs('akun.*', 'profile.*', 'pesanan.*', 'struk.*');
+        $jumlahKeranjang = \App\Models\KeranjangItem::where('user_id', $user->id)->count();
     @endphp
     <div class="fm-float-nav-wrap noprint">
         <header class="fm-float-nav" id="fmFloatNav">
@@ -542,7 +676,10 @@
             <nav class="fm-nav-links" aria-label="Navigasi pelanggan">
                 <a href="{{ route('home') }}" class="{{ $onBeranda ? 'is-current' : '' }}">Beranda</a>
                 <a href="{{ route('katalog.index') }}" class="{{ $onKatalog ? 'is-current' : '' }}">Katalog</a>
-                <a href="{{ route('pesanan.index') }}" class="{{ $onPesanan ? 'is-current' : '' }}">Pesanan</a>
+                <a href="{{ route('checkout.index') }}" class="{{ $onKeranjang ? 'is-current' : '' }}">
+                    <span>Keranjang</span>
+                    <span class="fm-nav-badge" data-cart-badge {{ $jumlahKeranjang > 0 ? '' : 'hidden' }}>{{ $jumlahKeranjang }}</span>
+                </a>
                 <a href="{{ route('akun.edit') }}" class="{{ $onProfil ? 'is-current' : '' }}">Profil</a>
             </nav>
 
@@ -576,8 +713,8 @@
                         <div class="fm-footer-links">
                             <a href="{{ route('home') }}">Beranda</a>
                             <a href="{{ route('katalog.index') }}">Katalog</a>
-                            <a href="{{ route('pesanan.index') }}">Pesanan</a>
-                            <a href="{{ route('akun.edit') }}">Profil</a>
+                            <a href="{{ route('checkout.index') }}">Keranjang</a>
+                            <a href="{{ route('akun.edit') }}">Profil &amp; Pesanan</a>
                         </div>
                     </div>
                     <div>
@@ -606,9 +743,10 @@
             <x-icon name="utensils" :size="18" />
             <span>Katalog</span>
         </a>
-        <a href="{{ route('pesanan.index') }}" class="{{ $onPesanan ? 'is-current' : '' }}">
+        <a href="{{ route('checkout.index') }}" class="{{ $onKeranjang ? 'is-current' : '' }}">
             <x-icon name="package" :size="18" />
-            <span>Pesanan</span>
+            <span>Keranjang</span>
+            <span class="fm-dock-badge" data-cart-badge {{ $jumlahKeranjang > 0 ? '' : 'hidden' }}>{{ $jumlahKeranjang }}</span>
         </a>
         <a href="{{ route('akun.edit') }}" class="{{ $onProfil ? 'is-current' : '' }}">
             <x-icon name="user" :size="18" />
@@ -725,7 +863,7 @@
             <nav class="fm-nav-links" aria-label="Navigasi utama">
                 <a href="{{ route('home') }}#heroFitmeal" data-nav-scroll>Beranda</a>
                 <a href="{{ route('home') }}#cara-pesan" data-nav-scroll>Cara Pesan</a>
-                <a href="{{ route('home') }}#paket" data-nav-scroll>Paket</a>
+                <a href="{{ route('katalog.index') }}" class="{{ request()->routeIs('katalog.*') ? 'is-current' : '' }}">Katalog</a>
                 <a href="{{ route('home') }}#testimoni" data-nav-scroll>Testimoni</a>
                 <a href="{{ route('home') }}#lokasi" data-nav-scroll>Lokasi</a>
             </nav>
@@ -758,7 +896,7 @@
                         <div class="fm-footer-links">
                             <a href="{{ route('home') }}#heroFitmeal" data-nav-scroll>Beranda</a>
                             <a href="{{ route('home') }}#cara-pesan" data-nav-scroll>Cara Pesan</a>
-                            <a href="{{ route('home') }}#paket" data-nav-scroll>Paket Harian</a>
+                            <a href="{{ route('katalog.index') }}">Katalog</a>
                             <a href="{{ route('home') }}#testimoni" data-nav-scroll>Testimoni</a>
                         </div>
                     </div>
@@ -789,9 +927,9 @@
             <x-icon name="list" :size="18" />
             <span>Alur</span>
         </a>
-        <a href="{{ route('home') }}#paket" data-nav-scroll>
+        <a href="{{ route('katalog.index') }}" class="{{ request()->routeIs('katalog.*') ? 'is-current' : '' }}">
             <x-icon name="utensils" :size="18" />
-            <span>Paket</span>
+            <span>Katalog</span>
         </a>
         <a href="{{ route('home') }}#testimoni" data-nav-scroll>
             <x-icon name="check" :size="18" />
@@ -802,6 +940,211 @@
 
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
+    /* ================= REALTIME BADGE KERANJANG (TANPA REFRESH) ================= */
+    (function () {
+        var STORAGE_KEY = 'fm_cart_badge_count';
+
+        function applyBadgeCount(count, animate) {
+            var n = Math.max(0, parseInt(count, 10) || 0);
+            document.querySelectorAll('[data-cart-badge]').forEach(function (el) {
+                var prev = parseInt(el.textContent, 10) || 0;
+                el.textContent = String(n);
+                el.hidden = n <= 0;
+                if (animate && prev !== n) {
+                    el.classList.remove('is-pop');
+                    void el.offsetWidth;
+                    el.classList.add('is-pop');
+                }
+            });
+            try {
+                localStorage.setItem(STORAGE_KEY, String(n));
+            } catch (e) {}
+            window.dispatchEvent(new CustomEvent('fm:cart-updated', { detail: { count: n } }));
+        }
+
+        function extractCountFromPayload(data) {
+            if (!data || typeof data !== 'object') return null;
+            if (typeof data.jumlah === 'number') return data.jumlah;
+            if (typeof data.count === 'number') return data.count;
+            if (typeof data.cart_count === 'number') return data.cart_count;
+            if (typeof data.total_item === 'number') return data.total_item;
+            if (typeof data.total_items === 'number') return data.total_items;
+            if (Array.isArray(data.items)) return data.items.length;
+            if (data.ringkasan && typeof data.ringkasan === 'object') {
+                if (typeof data.ringkasan.jumlah === 'number') return data.ringkasan.jumlah;
+                if (typeof data.ringkasan.count === 'number') return data.ringkasan.count;
+                if (Array.isArray(data.ringkasan.items)) return data.ringkasan.items.length;
+            }
+            if (data.data && typeof data.data === 'object') {
+                return extractCountFromPayload(data.data);
+            }
+            return null;
+        }
+
+        function recountFromCurrentDom() {
+            var cartList = document.querySelector('[data-cart-list], #cartList, .fm-cart-list');
+            if (cartList) {
+                var rows = cartList.querySelectorAll('[data-item-id], [data-cart-item], .fm-cart-item, .cart-item');
+                applyBadgeCount(rows.length, true);
+                return true;
+            }
+            var anyRows = document.querySelectorAll('.fm-cart-item[data-item-id], [data-cart-item]');
+            if (anyRows.length > 0) {
+                applyBadgeCount(anyRows.length, true);
+                return true;
+            }
+            return false;
+        }
+
+        function fetchLatestBadgeFromServer() {
+            fetch(window.location.href, {
+                method: 'GET',
+                credentials: 'same-origin',
+                headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'text/html' }
+            })
+                .then(function (r) { return r.ok ? r.text() : null; })
+                .then(function (html) {
+                    if (!html) return;
+                    var doc = new DOMParser().parseFromString(html, 'text/html');
+                    var freshBadge = doc.querySelector('[data-cart-badge]');
+                    if (freshBadge) {
+                        var freshCount = freshBadge.hasAttribute('hidden') ? 0 : (parseInt(freshBadge.textContent, 10) || 0);
+                        applyBadgeCount(freshCount, true);
+                    }
+                })
+                .catch(function () {});
+        }
+
+        window.fmUpdateCartBadge = function (count) {
+            applyBadgeCount(count, true);
+        };
+
+        window.fmSyncCartBadge = function () {
+            if (!recountFromCurrentDom()) {
+                fetchLatestBadgeFromServer();
+            }
+        };
+
+        // Otomatis tangkap perubahan dari fetch() ke endpoint /keranjang atau /checkout
+        if (window.fetch) {
+            var origFetch = window.fetch;
+            window.fetch = function (input, init) {
+                var url = typeof input === 'string' ? input : (input && input.url ? input.url : '');
+                var method = ((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+                var isCartMutation = method !== 'GET' && /\/(keranjang|checkout)(\/|\?|$)/i.test(url);
+
+                return origFetch.apply(this, arguments).then(function (res) {
+                    if (isCartMutation && res && res.ok) {
+                        var ct = (res.headers && res.headers.get('content-type')) || '';
+                        if (ct.indexOf('application/json') !== -1) {
+                            res.clone().json().then(function (json) {
+                                var count = extractCountFromPayload(json);
+                                if (count !== null) {
+                                    applyBadgeCount(count, true);
+                                } else {
+                                    setTimeout(function () {
+                                        if (!recountFromCurrentDom()) fetchLatestBadgeFromServer();
+                                    }, 120);
+                                }
+                            }).catch(function () {
+                                setTimeout(fetchLatestBadgeFromServer, 150);
+                            });
+                        } else {
+                            setTimeout(function () {
+                                if (!recountFromCurrentDom()) fetchLatestBadgeFromServer();
+                            }, 120);
+                        }
+                    }
+                    return res;
+                });
+            };
+        }
+
+        // Tangkap juga XMLHttpRequest jika ada script lama yang memakainya
+        if (window.XMLHttpRequest) {
+            var origOpen = XMLHttpRequest.prototype.open;
+            var origSend = XMLHttpRequest.prototype.send;
+            XMLHttpRequest.prototype.open = function (method, url) {
+                this._fmMethod = String(method || 'GET').toUpperCase();
+                this._fmUrl = String(url || '');
+                return origOpen.apply(this, arguments);
+            };
+            XMLHttpRequest.prototype.send = function () {
+                if (this._fmMethod !== 'GET' && /\/(keranjang|checkout)(\/|\?|$)/i.test(this._fmUrl)) {
+                    this.addEventListener('load', function () {
+                        if (this.status >= 200 && this.status < 300) {
+                            try {
+                                var json = JSON.parse(this.responseText);
+                                var count = extractCountFromPayload(json);
+                                if (count !== null) {
+                                    applyBadgeCount(count, true);
+                                    return;
+                                }
+                            } catch (e) {}
+                            if (!recountFromCurrentDom()) fetchLatestBadgeFromServer();
+                        }
+                    });
+                }
+                return origSend.apply(this, arguments);
+            };
+        }
+
+        // Pantau penghapusan/penambahan elemen item keranjang di DOM secara langsung
+        document.addEventListener('DOMContentLoaded', function () {
+            var cartContainer = document.querySelector('[data-cart-list], #cartList, .fm-cart-list');
+            if (cartContainer && window.MutationObserver) {
+                var obs = new MutationObserver(function () {
+                    recountFromCurrentDom();
+                });
+                obs.observe(cartContainer, { childList: true, subtree: false });
+            }
+        });
+
+        // Sinkron antar-tab browser
+        window.addEventListener('storage', function (e) {
+            if (e.key === STORAGE_KEY && e.newValue !== null) {
+                applyBadgeCount(e.newValue, true);
+            }
+        });
+    })();
+
+    function fmClearAllOverlays() {
+        document.querySelectorAll('.swal2-container').forEach(function (c) {
+            c.remove();
+        });
+        document.querySelectorAll('.modal-backdrop, [class*="backdrop"], [class*="overlay"]').forEach(function (el) {
+            if (el.closest('#fmFloatNav, .fm-float-nav-wrap, .fm-floating-dock, .fm-footer, main.page, form')) return;
+            var cs = window.getComputedStyle(el);
+            var isFullScreenLayer = (cs.position === 'fixed' || cs.position === 'absolute') &&
+                (parseFloat(cs.width) >= window.innerWidth * 0.7 || parseFloat(cs.height) >= window.innerHeight * 0.7);
+            if (isFullScreenLayer || el.classList.contains('modal-backdrop')) {
+                el.remove();
+            }
+        });
+        document.querySelectorAll('*').forEach(function (el) {
+            if (!(el instanceof HTMLElement)) return;
+            if (el.closest('#fmFloatNav, .fm-float-nav-wrap, .fm-floating-dock, .fm-footer, main.page')) return;
+            var cs = window.getComputedStyle(el);
+            if (cs.position === 'fixed' && parseFloat(cs.zIndex) >= 900 && cs.display !== 'none') {
+                el.style.setProperty('display', 'none', 'important');
+                el.style.setProperty('backdrop-filter', 'none', 'important');
+                el.style.setProperty('-webkit-backdrop-filter', 'none', 'important');
+                el.remove();
+            }
+        });
+        document.body.classList.remove('modal-open', 'overflow-hidden', 'swal2-shown', 'swal2-height-auto');
+        document.documentElement.classList.remove('modal-open', 'overflow-hidden', 'swal2-shown', 'swal2-height-auto');
+        document.body.style.overflow = '';
+        document.body.style.paddingRight = '';
+        document.body.style.filter = '';
+        document.body.style.backdropFilter = '';
+        document.body.style.webkitBackdropFilter = '';
+        document.documentElement.style.overflow = '';
+        document.documentElement.style.filter = '';
+        document.documentElement.style.backdropFilter = '';
+        document.documentElement.style.webkitBackdropFilter = '';
+    }
+
     window.FitMealSwal = (function () {
         var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         var anim = reduceMotion ? { showClass: { popup: '' }, hideClass: { popup: '' } } : {};
@@ -824,6 +1167,9 @@
                 showCancelButton: true,
                 reverseButtons: true,
                 focusCancel: true,
+                allowOutsideClick: true,
+                allowEscapeKey: true,
+                returnFocus: false,
                 buttonsStyling: false,
                 confirmButtonText: opts.confirmText || 'Ya, lanjutkan',
                 cancelButtonText: opts.cancelText || 'Batal',
@@ -834,8 +1180,10 @@
                     actions: 'fm-swal-actions',
                     confirmButton: 'fm-swal-confirm' + (isDanger ? ' is-danger' : ''),
                     cancelButton: 'fm-swal-cancel'
-                }
+                },
+                didClose: fmClearAllOverlays
             }, anim)).then(function (r) {
+                fmClearAllOverlays();
                 return !!r.isConfirmed;
             });
         }
@@ -851,14 +1199,30 @@
                 iconColor: color,
                 title: message,
                 showConfirmButton: false,
-                timer: 3600,
+                backdrop: false,
+                timer: 2000,
                 timerProgressBar: true,
                 customClass: {
+                    container: 'fm-toast-container',
                     popup: 'fm-swal-toast'
                 },
                 didOpen: function (el) {
-                    el.addEventListener('mouseenter', Swal.stopTimer);
-                    el.addEventListener('mouseleave', Swal.resumeTimer);
+                    var cont = el.closest('.swal2-container');
+                    if (cont) {
+                        cont.style.setProperty('background', 'none', 'important');
+                        cont.style.setProperty('background-color', 'transparent', 'important');
+                        cont.style.setProperty('backdrop-filter', 'none', 'important');
+                        cont.style.setProperty('-webkit-backdrop-filter', 'none', 'important');
+                        cont.style.setProperty('box-shadow', 'none', 'important');
+                    }
+                    setTimeout(function () {
+                        if (window.Swal && Swal.isVisible()) Swal.close();
+                        setTimeout(fmClearAllOverlays, 450);
+                    }, 2000);
+                },
+                didClose: function () {
+                    var c = document.querySelector('.swal2-container.fm-toast-container');
+                    if (c && c.parentNode) c.parentNode.removeChild(c);
                 }
             }, anim));
         }
@@ -874,6 +1238,9 @@
                 html: opts.html || undefined,
                 icon: ic,
                 iconColor: color,
+                allowOutsideClick: true,
+                allowEscapeKey: true,
+                returnFocus: false,
                 buttonsStyling: false,
                 confirmButtonText: opts.confirmText || 'Mengerti',
                 customClass: {
@@ -882,8 +1249,12 @@
                     htmlContainer: 'fm-swal-text',
                     actions: 'fm-swal-actions',
                     confirmButton: 'fm-swal-confirm' + (ic === 'error' ? ' is-danger' : '')
-                }
-            }, anim));
+                },
+                didClose: fmClearAllOverlays
+            }, anim)).then(function (res) {
+                fmClearAllOverlays();
+                return res;
+            });
         }
 
         return { confirm: confirmBox, toast: toast, alert: alertBox, esc: escHtml };
@@ -921,8 +1292,10 @@
                     actions: 'fm-logout-actions',
                     confirmButton: 'fm-logout-confirm',
                     cancelButton: 'fm-logout-cancel'
-                }
+                },
+                didClose: fmClearAllOverlays
             }).then(function (r) {
+                fmClearAllOverlays();
                 if (r.isConfirmed) {
                     f.dataset.confirmed = '1';
                     f.submit();
@@ -945,6 +1318,22 @@
             }
         });
     });
+
+    /* Bersihkan modal & backdrop gelap saat tombol Mengerti diklik */
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest('button, a');
+        if (!btn) return;
+        if (btn.textContent.trim() !== 'Mengerti') return;
+
+        var customModal = btn.closest('[role="dialog"], [id*="modal"], [class*="modal"]:not([class*="swal2"])');
+        if (customModal) {
+            customModal.style.setProperty('display', 'none', 'important');
+            customModal.classList.remove('show', 'open', 'active', 'is-open');
+            customModal.setAttribute('aria-hidden', 'true');
+            customModal.remove();
+        }
+        setTimeout(fmClearAllOverlays, 0);
+    }, true);
 
     (function () {
         var a = document.querySelector('.admin'),

@@ -54,6 +54,11 @@ class User extends Authenticatable
         return $this->lat_alamat !== null && $this->lng_alamat !== null && $this->alamat_diverifikasi_at !== null;
     }
 
+    public function keranjangItems()
+    {
+        return $this->hasMany(KeranjangItem::class);
+    }
+
     public function pesanans()
     {
         return $this->hasMany(Pesanan::class);

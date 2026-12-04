@@ -26,13 +26,15 @@ class ProduksiController extends Controller
             ->values();
 
         // Rekap jumlah porsi per paket.
-        $rekapPaket = $jadwal->groupBy(fn ($j) => $j->pesanan->details->first()->nama_item ?? '-')->map->count();
+        // Semua item hari itu (paket tiap hari, makanan/minuman satuan hanya hari ke-1), dijumlah per porsi (qty).
+        $itemHari = $jadwal->flatMap(fn ($j) => $j->pesanan->itemHari($j->hari_ke));
+        $rekapPaket = $itemHari->groupBy('nama_item')->map(fn ($g) => (int) $g->sum('qty'));
 
         // Rekap jumlah per pilihan kustomisasi.
-        $rekapOpsi = $jadwal
-            ->flatMap(fn ($j) => $j->pesanan->details->flatMap->kustomisasi)
-            ->groupBy(fn ($k) => $k->kelompok . ': ' . $k->nama)
-            ->map->count()
+        $rekapOpsi = $itemHari
+            ->flatMap(fn ($d) => $d->kustomisasi->map(fn ($k) => ['label' => $k->kelompok . ': ' . $k->nama, 'qty' => $d->qty]))
+            ->groupBy('label')
+            ->map(fn ($g) => (int) $g->sum('qty'))
             ->sortKeys();
 
         // Rekap memakai seluruh jadwal; daftar rincian dipaginasi agar ringan di layar kecil.

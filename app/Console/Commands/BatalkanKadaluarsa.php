@@ -22,6 +22,7 @@ class BatalkanKadaluarsa extends Command
         foreach ($daftar as $p) {
             $p->update(['status_pesanan' => 'dibatalkan', 'status_pembayaran' => 'kadaluarsa']);
             $p->jadwal()->update(['status' => 'dibatalkan']);
+            $p->kembalikanKuotaDiskon();
         }
 
         $this->info("{$daftar->count()} pesanan dibatalkan.");

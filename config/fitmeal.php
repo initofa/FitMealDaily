@@ -12,7 +12,7 @@ return [
     'dapur_lng'       => (float) env('DAPUR_LNG', 112.7412),  // Ganti di .env dengan koordinat asli dari Google Maps
     'gratis_km'       => (int) env('FITMEAL_GRATIS_KM', 5),   // Jarak rute <= 5 km gratis ongkir (Rp0)
     'tarif_per_km'    => (int) env('FITMEAL_TARIF_PER_KM', 2000), // Tarif Rp per km kelebihan di atas batas gratis_km
-    'ongkir_per_hari' => (bool) env('FITMEAL_ONGKIR_PER_HARI', false), // false = sekali per pesanan; true = dikali durasi hari
+    'ongkir_per_hari' => (bool) env('FITMEAL_ONGKIR_PER_HARI', true), // true = ongkir per pengiriman x durasi hari (default); false = hanya untuk tampilan lama
 
     'peta'            => env('FITMEAL_PETA', ''),
 

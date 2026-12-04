@@ -111,6 +111,7 @@ class PesananController extends Controller
 
         $pesanan->update(['status_pesanan' => 'dibatalkan']);
         $pesanan->jadwal()->update(['status' => 'dibatalkan']);
+        $pesanan->kembalikanKuotaDiskon();
 
         return redirect()->route('pesanan.index')->with('success', 'Pesanan dibatalkan.');
     }

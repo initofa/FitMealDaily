@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
-    * {
+    *, *::before, *::after {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
@@ -44,29 +44,26 @@
       overflow-x: hidden;
     }
 
-    /* Overlay Transisi Antar Halaman Login <-> Daftar */
+    /* Overlay Transisi Antar Halaman Seperti Backdrop Modal (Tanpa Blur) */
     .route-transition-veil {
       position: fixed;
       inset: 0;
       z-index: 99;
-      background: radial-gradient(circle at center, rgba(251, 244, 228, 0.94), rgba(19, 98, 34, 0.28) 100%);
-      backdrop-filter: blur(10px);
+      background: rgba(7, 38, 13, 0.55);
       opacity: 0;
       pointer-events: none;
-      transform: scale(1.06);
-      transition: opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1), transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: opacity 0.26s ease;
     }
 
     body.is-transitioning .route-transition-veil {
       opacity: 1;
       pointer-events: auto;
-      transform: scale(1);
     }
 
     @keyframes authCardIn {
       0% {
         opacity: 0;
-        transform: translateX(-28px) translateY(12px) scale(0.96);
+        transform: translateX(-24px) translateY(10px) scale(0.97);
       }
       100% {
         opacity: 1;
@@ -85,8 +82,8 @@
 
     body.is-transitioning .auth-card {
       opacity: 0;
-      transform: translateX(28px) scale(0.96);
-      transition: opacity 0.28s ease, transform 0.28s ease;
+      transform: translateX(24px) scale(0.97);
+      transition: opacity 0.24s ease, transform 0.24s ease;
     }
 
     .top-left-decor {
@@ -154,7 +151,6 @@
       animation: authCardIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
-    /* Logo FitMeal Daily */
     .auth-brand {
       display: inline-flex;
       flex-direction: column;
@@ -354,21 +350,24 @@
       padding-left: 10px;
     }
 
-    .remember-row {
+    .auth-options-row {
       display: flex;
       align-items: center;
-      gap: 8px;
-      color: rgba(251, 244, 228, 0.92);
-      font-size: 13px;
-      padding-left: 6px;
-      cursor: pointer;
+      justify-content: flex-end;
+      padding: 0 8px;
     }
 
-    .remember-row input[type="checkbox"] {
-      width: 16px;
-      height: 16px;
-      accent-color: var(--fm-gold);
-      cursor: pointer;
+    .forgot-link {
+      color: var(--fm-gold);
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      transition: color 0.18s ease;
+    }
+
+    .forgot-link:hover {
+      color: var(--fm-gold-hover);
+      text-decoration: underline;
     }
 
     .btn-submit {
@@ -634,10 +633,13 @@
         @enderror
       </div>
 
-      <label class="remember-row">
-        <input type="checkbox" name="remember" {{ old('remember') ? 'checked' : '' }}>
-        <span>Ingat saya di perangkat ini</span>
-      </label>
+      @if (Route::has('password.request'))
+        <div class="auth-options-row">
+          <a href="{{ route('password.request') }}" class="forgot-link js-auth-transition">
+            Lupa password?
+          </a>
+        </div>
+      @endif
 
       <button type="submit" class="btn-submit">Masuk</button>
     </form>
@@ -668,7 +670,7 @@
         document.body.classList.add('is-transitioning');
         setTimeout(function () {
           window.location.href = targetUrl;
-        }, 300);
+        }, 250);
       });
     });
 

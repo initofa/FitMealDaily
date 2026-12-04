@@ -49,7 +49,8 @@ class Pesanan extends Model
     public function user()        { return $this->belongsTo(User::class); }
     public function paket()       { return $this->belongsTo(PaketDiet::class, 'paket_diet_id'); }
     public function diskon()      { return $this->belongsTo(Diskon::class, 'diskon_id'); }
-    public function details()     { return $this->hasMany(DetailPesanan::class, 'pesanan_id'); }
+    /** Paket selalu di urutan pertama, sehingga details->first() = item utama (paket bila ada). */
+    public function details()     { return $this->hasMany(DetailPesanan::class, 'pesanan_id')->orderByRaw("case when jenis_item = 'paket' then 0 else 1 end")->orderBy('id'); }
     public function pembayarans() { return $this->hasMany(Pembayaran::class, 'pesanan_id'); }
     public function jadwal()      { return $this->hasMany(JadwalHarian::class, 'pesanan_id')->orderBy('tanggal'); }
 
@@ -117,8 +118,43 @@ class Pesanan extends Model
 
     public function labelPaket(): string
     {
-        $nama = $this->details->first()->nama_item ?? 'Paket Katering';
-        return "{$nama} {$this->durasi_hari} Hari";
+        $utama = $this->details->first();
+        $lain = max(0, $this->details->count() - 1);
+
+        if (! $utama) {
+            return "Paket Katering {$this->durasi_hari} Hari";
+        }
+
+        $label = $utama->is_paket ? "{$utama->nama_item} {$this->durasi_hari} Hari" : $utama->nama_item;
+
+        return $lain > 0 ? "{$label} + {$lain} item lain" : $label;
+    }
+
+    /**
+     * Item yang harus disiapkan pada hari ke-N: paket setiap hari, makanan/minuman satuan hanya di hari ke-1
+     * (dikirim sekali, selaras dengan penagihan satuan).
+     */
+    public function itemHari(int $hariKe): \Illuminate\Support\Collection
+    {
+        $items = $this->relationLoaded('details') ? $this->details : $this->details()->with('kustomisasi')->get();
+
+        return $items->filter(fn ($d) => $d->is_paket || $hariKe === 1)->values();
+    }
+
+    /** Item hari ke-N selain item utama (yang sudah tampil di kartu dapur). */
+    public function itemTambahanHari(int $hariKe): \Illuminate\Support\Collection
+    {
+        $utamaId = $this->details->first()?->id;
+
+        return $this->itemHari($hariKe)->reject(fn ($d) => $d->id === $utamaId)->values();
+    }
+
+    /** Kembalikan 1 kuota promo saat pesanan dibatalkan/kedaluwarsa (kuota diambil saat checkout). */
+    public function kembalikanKuotaDiskon(): void
+    {
+        if ($this->diskon_id) {
+            \App\Models\Diskon::whereKey($this->diskon_id)->where('jumlah_terpakai', '>', 0)->decrement('jumlah_terpakai');
+        }
     }
 
     /** WhatsApp ke pelanggan setelah Admin mengonfirmasi pesanan (belum mulai dimasak). */

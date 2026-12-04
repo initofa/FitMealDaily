@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
-    * {
+    *, *::before, *::after {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
@@ -49,22 +49,20 @@
       position: relative;
     }
 
+    /* Overlay Transisi Antar Halaman Seperti Backdrop Modal (Tanpa Blur) */
     .route-transition-veil {
       position: fixed;
       inset: 0;
       z-index: 99;
-      background: radial-gradient(circle at center, rgba(251, 244, 228, 0.94), rgba(19, 98, 34, 0.28) 100%);
-      backdrop-filter: blur(10px);
+      background: rgba(7, 38, 13, 0.55);
       opacity: 0;
       pointer-events: none;
-      transform: scale(1.06);
-      transition: opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1), transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: opacity 0.26s ease;
     }
 
     body.is-transitioning .route-transition-veil {
       opacity: 1;
       pointer-events: auto;
-      transform: scale(1);
     }
 
     @keyframes authCardInRight {
@@ -90,7 +88,7 @@
     body.is-transitioning .auth-card {
       opacity: 0;
       transform: translateX(-28px) scale(0.96);
-      transition: opacity 0.28s ease, transform 0.28s ease;
+      transition: opacity 0.24s ease, transform 0.24s ease;
     }
 
     .top-left-decor {
@@ -144,7 +142,6 @@
       pointer-events: none;
     }
 
-    /* Ukuran Kartu Disamakan dengan Login & Muat Tanpa Scroll */
     .auth-card {
       position: relative;
       z-index: 10;
@@ -161,7 +158,6 @@
       animation: authCardInRight 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
-    /* Logo & Header di Tengah */
     .auth-header {
       display: flex;
       flex-direction: column;
@@ -208,7 +204,6 @@
       text-align: center;
     }
 
-    /* Tombol Google di Tengah dengan Lebar Sama seperti Login */
     .google-center-box {
       display: flex;
       justify-content: center;
@@ -685,7 +680,7 @@
         document.body.classList.add('is-transitioning');
         setTimeout(function () {
           window.location.href = targetUrl;
-        }, 300);
+        }, 250);
       });
     });
 

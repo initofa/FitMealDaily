@@ -198,5 +198,6 @@ class PaymentService
 
         $pesanan->update(['status_pembayaran' => 'kadaluarsa', 'status_pesanan' => 'dibatalkan']);
         $pesanan->jadwal()->update(['status' => 'dibatalkan']);
+        $pesanan->kembalikanKuotaDiskon();
     }
 }

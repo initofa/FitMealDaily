@@ -4,9 +4,92 @@
 
 @push('head')
 <style>
+  #pengeluaranPage {
+    --g: #136222;
+    --g-deep: #0B4A19;
+    --g-ink: #072E10;
+    --g-tint: #F1F8F2;
+    --surface: #FFFFFF;
+    --ink: #1E3322;
+    --muted: #526856;
+    --line: rgba(19, 98, 34, .13);
+    --line-strong: rgba(19, 98, 34, .26);
+    --ease: cubic-bezier(.22, .61, .36, 1);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    font-family: 'Plus Jakarta Sans', 'Poppins', system-ui, sans-serif;
+    color: var(--ink);
+  }
+
   #pengeluaranPage [data-fp-detail],
   #pengeluaranPage .fp-iconbtn.is-detail {
     display: none !important;
+  }
+
+  @keyframes fmPengRise {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: none; }
+  }
+
+  /* ---------- Toolbar Pencarian & Tampil ---------- */
+  #pengeluaranPage .fp-toolbar,
+  #pengeluaranPage [data-fp-toolbar] {
+    padding: 10px 14px;
+    margin-bottom: 18px;
+    border-radius: 22px;
+    background: rgba(255, 255, 255, .78);
+    border: 1px solid var(--line);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    box-shadow: 0 1px 2px rgba(19, 98, 34, .04);
+    animation: fmPengRise .55s var(--ease) both;
+  }
+
+  #pengeluaranPage .fp-toolbar input[type="search"],
+  #pengeluaranPage .fp-toolbar input[type="text"],
+  #pengeluaranPage [data-fp-toolbar] input {
+    height: 40px;
+    border-radius: 12px;
+    border: 1.5px solid rgba(19, 98, 34, .2);
+    background: #FFFFFF;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+    font-family: inherit;
+    transition: border-color .18s ease, box-shadow .2s ease;
+  }
+
+  #pengeluaranPage .fp-toolbar input:focus,
+  #pengeluaranPage [data-fp-toolbar] input:focus {
+    outline: none;
+    border-color: var(--g);
+    box-shadow: 0 0 0 4px rgba(19, 98, 34, .12);
+  }
+
+  #pengeluaranPage .fp-toolbar select,
+  #pengeluaranPage [data-fp-toolbar] select {
+    height: 40px;
+    border-radius: 12px;
+    border: 1.5px solid rgba(19, 98, 34, .16);
+    background: #FFFFFF;
+    color: var(--ink);
+    font-size: 12.5px;
+    font-weight: 800;
+    font-family: inherit;
+  }
+
+  /* ---------- Paginasi ---------- */
+  #pengeluaranPage .fp-pg.is-active,
+  #pengeluaranPage [data-fp-pager] .is-active {
+    background: var(--g);
+    border-color: var(--g);
+    color: #FFFFFF;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #pengeluaranPage * {
+      animation: none !important;
+      transition: none !important;
+    }
   }
 
   .fm-bukti-btn {

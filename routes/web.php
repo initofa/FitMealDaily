@@ -55,8 +55,16 @@ Route::middleware(['auth', EnsureAccountActive::class])->group(function () {
 /* ---------- Pelanggan ---------- */
 Route::middleware(['auth', EnsureAccountActive::class, RoleMiddleware::using('pelanggan')])->group(function () {
     Route::middleware(Izin::BuatPesanan->middleware())->group(function () {
+        // Keranjang & checkout (satu halaman). /checkout/{paket} dipertahankan agar tautan lama dari katalog tetap jalan.
+        Route::get('/checkout', [Pelanggan\CheckoutController::class, 'index'])->name('checkout.index');
+        Route::post('/checkout', [Pelanggan\CheckoutController::class, 'store'])->name('checkout.store');
         Route::get('/checkout/{paket}', [Pelanggan\CheckoutController::class, 'create'])->name('checkout.create');
-        Route::post('/checkout/{paket}', [Pelanggan\CheckoutController::class, 'store'])->name('checkout.store');
+
+        Route::get('/keranjang', [Pelanggan\KeranjangController::class, 'index'])->name('keranjang.index');
+        Route::post('/keranjang', [Pelanggan\KeranjangController::class, 'store'])->name('keranjang.store');
+        Route::patch('/keranjang/{item}', [Pelanggan\KeranjangController::class, 'update'])->whereNumber('item')->name('keranjang.update');
+        Route::delete('/keranjang/{item}', [Pelanggan\KeranjangController::class, 'destroy'])->whereNumber('item')->name('keranjang.destroy');
+        Route::delete('/keranjang', [Pelanggan\KeranjangController::class, 'kosongkan'])->name('keranjang.kosongkan');
         Route::get('/promo/cek', [Pelanggan\PromoController::class, 'cek'])->name('promo.cek');
         Route::get('/alamat/cari', [Pelanggan\AlamatController::class, 'saran'])->middleware('throttle:20,1')->name('alamat.cari');
         Route::get('/ongkir/hitung', [Pelanggan\OngkirController::class, 'hitung'])->middleware('throttle:30,1')->name('ongkir.hitung');

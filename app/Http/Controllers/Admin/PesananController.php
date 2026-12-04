@@ -56,6 +56,7 @@ class PesananController extends Controller
 
         $pesanan->update(['status_pesanan' => 'dibatalkan']);
         $pesanan->jadwal()->update(['status' => 'dibatalkan']);
+        $pesanan->kembalikanKuotaDiskon();
 
         return back()->with('success', "{$pesanan->kode_pesanan} dibatalkan." . ($pesanan->sudahLunas() ? ' Pesanan sudah dibayar: lakukan refund manual lewat dashboard Midtrans.' : ''));
     }

@@ -4,11 +4,24 @@
 
 @push('head')
 <style>
+  /* ============================================================
+     Background transparan — samakan dengan Katalog, Keranjang,
+     Detail Paket, Checkout & Antrean Dapur.
+     ============================================================ */
+  :has(> .psd-wrap) {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+
   .psd-wrap {
     max-width: 780px;
     margin: 0 auto;
     padding: 20px 16px 60px;
     font-family: 'Plus Jakarta Sans', 'Poppins', sans-serif;
+    background: transparent !important;
     animation: psdFade 0.28s ease both;
   }
 
@@ -343,14 +356,14 @@
           <div class="psd-row">
             <dt>
               {{ $d->nama_item }}
-              <span class="sub">{{ $d->qty }} hari</span>
+              <span class="sub">{{ $d->labelJumlah($pesanan->durasi_hari) }}@if($d->kalori_satuan) · {{ number_format($d->kalori_satuan, 0, ',', '.') }} kkal/porsi @endif</span>
             </dt>
-            <dd>{{ Fmt::rp($d->harga_satuan * $d->qty) }}</dd>
+            <dd>{{ Fmt::rp($d->hargaDasar() * $d->pengali($pesanan->durasi_hari)) }}</dd>
           </div>
           @foreach($d->kustomisasi as $k)
             <div class="psd-row" style="padding-top:0; padding-bottom:6px; font-size:12.5px; color:#6b7a71;">
               <dt>↳ {{ $k->kelompok }}: {{ $k->nama }}</dt>
-              <dd style="font-weight:500; color:#8a988f;">{{ $k->tambahan_harga > 0 ? '+'.Fmt::rp($k->tambahan_harga * $d->qty) : '' }}</dd>
+              <dd style="font-weight:500; color:#8a988f;">{{ $k->tambahan_harga > 0 ? '+'.Fmt::rp($k->tambahan_harga * $d->pengali($pesanan->durasi_hari)) : '' }}</dd>
             </div>
           @endforeach
         @endforeach

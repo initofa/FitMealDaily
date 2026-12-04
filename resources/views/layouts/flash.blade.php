@@ -2,14 +2,7 @@
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    if (!window.FitMealSwal) return;
-    @if(session('success'))
-        window.FitMealSwal.toast(@json(session('success')), 'success');
-    @elseif(session('warning'))
-        window.FitMealSwal.toast(@json(session('warning')), 'warning');
-    @elseif(session('status'))
-        window.FitMealSwal.toast(@json(session('status')), 'info');
-    @endif
+    if (!window.FitMealSwal || !window.Swal) return;
 
     @if(session('error'))
         window.FitMealSwal.alert({
@@ -27,6 +20,12 @@ document.addEventListener('DOMContentLoaded', function () {
             html: listHtml,
             icon: 'error'
         });
+    @elseif(session('success'))
+        window.FitMealSwal.toast(@json(session('success')), 'success');
+    @elseif(session('warning'))
+        window.FitMealSwal.toast(@json(session('warning')), 'warning');
+    @elseif(session('status'))
+        window.FitMealSwal.toast(@json(session('status')), 'info');
     @endif
 });
 </script>

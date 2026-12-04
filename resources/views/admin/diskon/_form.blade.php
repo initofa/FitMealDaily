@@ -5,6 +5,12 @@
 <x-admin.input name="nilai_diskon" type="number" label="Nilai (angka % atau rupiah)" :value="$d?->nilai_diskon" />
 <x-admin.money name="maksimal_diskon" label="Maksimal potongan Rp" :value="$d?->maksimal_diskon" />
 <x-admin.money name="minimal_transaksi" label="Minimal transaksi (Rp)" :value="$d?->minimal_transaksi ?? 0" />
+
+<x-admin.pair>
+    <x-admin.input name="kuota_pesanan" type="number" min="1" label="Batas maksimal pesanan" :value="$d?->kuota_pesanan" />
+    <x-admin.input name="batas_per_pelanggan" type="number" min="1" label="Batas pakai per pelanggan" :value="$d?->batas_per_pelanggan" />
+</x-admin.pair>
+
 <x-admin.switch name="is_otomatis" label="Otomatis berlaku untuk semua transaksi (tanpa kode)" :value="$d?->is_otomatis ?? true" />
 
 <x-admin.pair>

@@ -16,7 +16,7 @@ class PromoController extends Controller
             'kode'     => ['nullable', 'string', 'max:50'],
         ]);
 
-        [$d, $potongan, $error] = $diskon->tentukan((float) $data['subtotal'], $data['kode'] ?? null);
+        [$d, $potongan, $error] = $diskon->tentukan((float) $data['subtotal'], $data['kode'] ?? null, $request->user()?->id);
 
         return response()->json([
             'potongan' => $potongan,

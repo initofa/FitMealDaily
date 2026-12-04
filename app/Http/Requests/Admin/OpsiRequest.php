@@ -16,7 +16,10 @@ class OpsiRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $this->merge(['aktif' => $this->boolean('aktif')]);
+        $this->merge([
+            'aktif' => $this->boolean('aktif'),
+            'tambahan_kalori' => in_array($this->input('tambahan_kalori'), [null, ''], true) ? 0 : $this->input('tambahan_kalori'),
+        ]);
     }
 
     public function rules(): array
@@ -25,6 +28,7 @@ class OpsiRequest extends FormRequest
             'kelompok'       => ['required', Rule::in(self::KELOMPOK)],
             'nama'           => ['required', 'string', 'max:100'],
             'tambahan_harga' => ['required', 'numeric', 'min:0'],
+            'tambahan_kalori' => ['required', 'integer', 'between:-2000,2000'],
             'aktif'          => ['boolean'],
         ];
     }
@@ -35,6 +39,8 @@ class OpsiRequest extends FormRequest
             'kelompok.required' => 'Kelompok pilihan wajib dipilih.',
             'kelompok.in'       => 'Kelompok tidak valid.',
             'nama.required'     => 'Nama pilihan wajib diisi.',
+            'tambahan_kalori.integer' => 'Tambahan kalori harus berupa bilangan bulat (boleh negatif).',
+            'tambahan_kalori.between' => 'Tambahan kalori maksimal ±2.000 kkal.',
             'tambahan_harga.required' => 'Tambahan harga wajib diisi (isi 0 bila gratis).',
         ];
     }

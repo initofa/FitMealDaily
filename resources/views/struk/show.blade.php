@@ -225,19 +225,23 @@
         @foreach($pesanan->details as $d)
             <div class="item-block">
                 <b>{{ $d->nama_item }}</b>
-                <div class="muted">Mulai {{ Fmt::tgl($pesanan->tanggal_mulai, 'd M Y') }} &middot; {{ $d->durasi_hari }} hari</div>
+                <div class="muted">
+                    @if($d->is_paket)Mulai {{ Fmt::tgl($pesanan->tanggal_mulai, 'd M Y') }} &middot; {{ $pesanan->durasi_hari }} hari
+                    @else Diantar {{ Fmt::tgl($pesanan->tanggal_mulai, 'd M Y') }} (sekali antar)@endif
+                    @if($d->kalori_satuan) &middot; {{ number_format($d->kalori_satuan, 0, ',', '.') }} kkal/porsi @endif
+                </div>
                 @if($d->isi_menu)
                     <div class="muted">Menu: {{ $d->isi_menu }}</div>
                 @endif
                 <table>
                     <tr>
-                        <td>{{ $d->qty }} hari &times; {{ Fmt::rp($d->harga_satuan) }}</td>
-                        <td class="r">{{ Fmt::rp($d->harga_satuan * $d->qty) }}</td>
+                        <td>{{ $d->pengali($pesanan->durasi_hari) }} &times; {{ Fmt::rp($d->hargaDasar()) }} <span class="muted">({{ $d->labelJumlah($pesanan->durasi_hari) }})</span></td>
+                        <td class="r">{{ Fmt::rp($d->hargaDasar() * $d->pengali($pesanan->durasi_hari)) }}</td>
                     </tr>
                     @foreach($d->kustomisasi as $k)
                         <tr>
                             <td class="muted">&bull; {{ $k->kelompok }}: {{ $k->nama }}</td>
-                            <td class="r muted">{{ $k->tambahan_harga > 0 ? '+' . Fmt::rp($k->tambahan_harga * $d->qty) : '' }}</td>
+                            <td class="r muted">{{ $k->tambahan_harga > 0 ? '+' . Fmt::rp($k->tambahan_harga * $d->pengali($pesanan->durasi_hari)) : '' }}</td>
                         </tr>
                     @endforeach
                 </table>

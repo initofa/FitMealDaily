@@ -13,9 +13,6 @@ class AkunController extends Controller
     /** Pin boleh digeser maksimal sekian meter dari hasil pencarian. */
     private const GESER_MAKS_METER = 1500;
 
-    /** Alamat tertulis boleh berbeda maksimal sekian meter dari pin. */
-    private const TEKS_VS_PIN_MAKS_METER = 4000;
-
     public function edit(Request $request)
     {
         return view('pelanggan.akun', ['user' => $request->user()]);
@@ -40,18 +37,16 @@ class AkunController extends Controller
         $update = [
             'name'   => $data['name'],
             'no_wa'  => $data['no_wa'],
-            'alamat' => $data['alamat'] ?? null,
+            'alamat' => isset($data['alamat']) ? trim($data['alamat']) : null,
         ];
 
         $adaPin  = $request->filled('lat_alamat') && $request->filled('lng_alamat');
         $pinLama = $adaPin
             && $user->lat_alamat !== null
-            && abs((float) $data['lat_alamat'] - $user->lat_alamat) < 0.000002
-            && abs((float) $data['lng_alamat'] - $user->lng_alamat) < 0.000002;
+            && abs((float) $data['lat_alamat'] - (float) $user->lat_alamat) < 0.000002
+            && abs((float) $data['lng_alamat'] - (float) $user->lng_alamat) < 0.000002;
 
         if ($adaPin && ! $pinLama) {
-
-            // 1. Wajib centang konfirmasi
             if (! $request->boolean('konfirmasi_lokasi')) {
                 throw ValidationException::withMessages([
                     'konfirmasi_lokasi' => 'Centang konfirmasi bahwa lokasi di peta sudah sesuai dengan alamat Anda.',
@@ -62,73 +57,36 @@ class AkunController extends Controller
             $baseLat = $data['dasar_lat'] ?? null;
             $baseLng = $data['dasar_lng'] ?? null;
 
-            // ============================================================
-            // Tentukan sumber titik:
-            //   - 'nominatim-*'  : dari pencarian server → validasi radius
-            //   - 'geo'          : dari tombol "Lokasi saya" → terima
-            //   - 'manual'       : dari klik peta → terima
-            //   - 'self'/kosong  : fallback → terima
-            // ============================================================
             $dariPencarian = is_string($sig)
                 && str_starts_with($sig, 'nominatim-')
                 && is_numeric($baseLat)
                 && is_numeric($baseLng);
 
-            if ($dariPencarian) {
-                // Validasi tanda tangan HMAC dari GeocodeService
-                if (! GeocodeService::sahTandatangan($baseLat, $baseLng, $sig)) {
-                    // Signature tidak valid → anggap user pilih manual
-                    // (bisa terjadi kalau GeocodeService pakai secret berbeda)
-                    $baseLat = $data['lat_alamat'];
-                    $baseLng = $data['lng_alamat'];
-                } else {
-                    // Cek radius geser maksimal 300 m dari hasil pencarian
-                    $geser = GeocodeService::jarakMeter(
-                        (float) $baseLat,
-                        (float) $baseLng,
-                        (float) $data['lat_alamat'],
-                        (float) $data['lng_alamat']
-                    );
-                    if ($geser > self::GESER_MAKS_METER) {
-                        throw ValidationException::withMessages([
-                            'lat_alamat' => 'Pin hanya boleh digeser maksimal '
-                                          . self::GESER_MAKS_METER
-                                          . ' meter dari hasil pencarian.',
-                        ]);
-                    }
-                }
-            }
-            // else: 'geo' / 'manual' / 'self' / kosong → langsung terima
-
-            // Validasi alamat tertulis vs pin (opsional, hanya kalau alamat bisa dikenali OSM)
-            if (! empty($update['alamat'])) {
-                $teks = $geo->cari($update['alamat'], 2);
-                if (
-                    $teks
-                    && GeocodeService::jarakMeter(
-                        $teks['lat'],
-                        $teks['lng'],
-                        (float) $data['lat_alamat'],
-                        (float) $data['lng_alamat']
-                    ) > self::TEKS_VS_PIN_MAKS_METER
-                ) {
+            if ($dariPencarian && GeocodeService::sahTandatangan($baseLat, $baseLng, $sig)) {
+                $geser = GeocodeService::jarakMeter(
+                    (float) $baseLat,
+                    (float) $baseLng,
+                    (float) $data['lat_alamat'],
+                    (float) $data['lng_alamat']
+                );
+                if ($geser > self::GESER_MAKS_METER) {
                     throw ValidationException::withMessages([
-                        'alamat' => 'Alamat yang Anda tulis tampak berbeda lokasi dengan pin di peta. '
-                                  . 'Periksa kembali alamat atau pin Anda.',
+                        'lat_alamat' => 'Pin hanya boleh digeser maksimal '
+                                      . self::GESER_MAKS_METER
+                                      . ' meter dari hasil pencarian.',
                     ]);
                 }
             }
 
             $update += [
-                'lat_alamat'            => $data['lat_alamat'],
-                'lng_alamat'            => $data['lng_alamat'],
+                'lat_alamat'             => $data['lat_alamat'],
+                'lng_alamat'             => $data['lng_alamat'],
                 'alamat_diverifikasi_at' => now(),
             ];
         } elseif (! $adaPin) {
-            // Tanpa pin: hapus titik lama
             $update += [
-                'lat_alamat'            => null,
-                'lng_alamat'            => null,
+                'lat_alamat'             => null,
+                'lng_alamat'             => null,
                 'alamat_diverifikasi_at' => null,
             ];
         }

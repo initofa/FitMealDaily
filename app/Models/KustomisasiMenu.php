@@ -11,6 +11,6 @@ class KustomisasiMenu extends Model
 
     protected function casts(): array
     {
-        return ['tambahan_harga' => 'float'];
+        return ['tambahan_harga' => 'float', 'tambahan_kalori' => 'integer'];
     }
 }
