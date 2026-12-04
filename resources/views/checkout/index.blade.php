@@ -841,7 +841,7 @@
             <label for="tanggal">Mulai antar</label>
             <input id="tanggal" class="co-in @error('tanggal_mulai') err @enderror" type="date" name="tanggal_mulai" min="{{ $besok }}" value="{{ old('tanggal_mulai', $besok) }}" required>
           </div>
-          <p class="co-note" id="durNote"></p>
+          <p class="co-note" id="durNote" hidden></p>
           @error('tanggal_mulai')<p class="co-msg">{{ $message }}</p>@enderror
           @error('durasi_hari')<p class="co-msg">{{ $message }}</p>@enderror
         </div>
@@ -862,7 +862,7 @@
           <h2 id="coAddrT"><x-fp-i name="pin" :size="19" /> Pengiriman</h2>
 
           <div class="co-field">
-            <label for="no_wa">Nomor WhatsApp aktif <span class="hint">(awali dengan 62)</span></label>
+            <label for="no_wa">Nomor WhatsApp</label>
             <input id="no_wa" class="co-in @error('no_wa') err @enderror" type="tel" inputmode="numeric" name="no_wa" value="{{ old('no_wa', $user->no_wa) }}" placeholder="6281234567890" required>
             @error('no_wa')<p class="co-msg">{{ $message }}</p>@enderror
           </div>
@@ -1851,12 +1851,12 @@
     var t = totals(), maxH = t.h;
     syncHiddenInputs(maxH);
 
-    if (!items.length) {
+    if (!items.length || maxH > 1) {
       el('durNote').textContent = '';
-    } else if (maxH > 1) {
-      el('durNote').textContent = 'Menu harian diantar bertahap mulai tanggal di atas (maks. ' + maxH + ' hari pengantaran). Menu porsian diantar pada hari pertama.';
+      el('durNote').hidden = true;
     } else {
       el('durNote').textContent = 'Semua menu diantar sekali pada tanggal mulai antar di atas.';
+      el('durNote').hidden = false;
     }
 
     items.forEach(function (i) {
@@ -1866,9 +1866,11 @@
 
     var n = items.reduce(function (a, i) { return a + (parseInt(i.qty, 10) || 1); }, 0);
     el('coChipTxt').textContent = items.length + ' item' + (n !== items.length ? ' · ' + n + ' porsi' : '');
-    el('c-calc').textContent = items.length
-      ? (maxH > 1 ? 'Total sesuai durasi per menu (maks. ' + maxH + ' hari)' : 'Dihitung satuan / 1 hari')
+    var calcText = items.length
+      ? (maxH > 1 ? '' : 'Dihitung satuan / 1 hari')
       : '-';
+    el('c-calc').textContent = calcText;
+    el('c-calc').hidden = !calcText;
     setAmt(el('c-sub'), t.sub);
     el('btnToStep2').disabled = !items.length;
 

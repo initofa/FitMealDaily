@@ -1742,11 +1742,14 @@
   $rpMulai = isset($mulai) && $mulai ? \App\Support\Fmt::rp($mulai) : 'Rp 40.000';
 
   $rawPakets = collect($pakets ?? [])->values();
+
+  // PERBAIKAN: kolom foto base64 tidak ikut dimuat ke memori. Bila foto berupa data URI,
+  // nilainya diganti penanda 'data:' saja; gambar aslinya disajikan lewat route gambar.tampil.
   $rawMenus = collect(
     $menus
       ?? $itemMenus
       ?? (class_exists(\App\Models\Menu::class)
-          ? \App\Models\Menu::select(['id', 'nama', 'jenis', 'deskripsi', 'kalori', 'estimasi_waktu_masak', 'harga', 'foto'])
+          ? \App\Models\Menu::selectRaw("id, nama, jenis, deskripsi, kalori, estimasi_waktu_masak, harga, updated_at, CASE WHEN foto LIKE 'data:%' THEN 'data:' ELSE foto END AS foto")
               ->latest('id')
               ->limit(18)
               ->get()
@@ -1787,7 +1790,9 @@
     }
   }
 
-  $resolveRealImage = function ($record) {
+  // PERBAIKAN: $tipe = 'paket' atau 'menu'. Foto base64 TIDAK lagi ditanam di HTML,
+  // melainkan dipanggil lewat URL pendek (/gambar/{tipe}/{id}) agar halaman tetap ringan.
+  $resolveRealImage = function ($record, string $tipe = 'menu') {
     $raw = $record->gambar_url
       ?? $record->gambar
       ?? $record->foto_url
@@ -1804,7 +1809,16 @@
     $raw = trim($raw);
 
     if (\Illuminate\Support\Str::startsWith($raw, 'data:')) {
-      return strlen($raw) <= 45000 ? $raw : null;
+      $recId = $record->id ?? null;
+      if (!$recId) {
+        return null;
+      }
+      $ver = optional($record->updated_at ?? null)->timestamp;
+      return route('gambar.tampil', array_filter([
+        'tipe' => $tipe,
+        'id' => $recId,
+        'v' => $ver,
+      ]));
     }
 
     if (\Illuminate\Support\Str::startsWith($raw, ['http://', 'https://'])) {
@@ -1855,7 +1869,7 @@
       $itemDiscountText = 'Dapatkan Diskon ' . \App\Support\Fmt::rp((int) $p->potongan_harga);
     }
 
-    $realImg = $resolveRealImage($p);
+    $realImg = $resolveRealImage($p, 'paket');
     $hargaHari = (int) ($p->harga_per_hari ?? $p->harga ?? 0);
     $kalori = $p->kalori ?? null;
 
@@ -1895,7 +1909,7 @@
   foreach ($rawMenus as $m) {
     $jenis = ($m->jenis ?? 'makanan') === 'minuman' ? 'minuman' : 'makanan';
     $typeLabel = $jenis === 'minuman' ? 'Minuman' : 'Makanan';
-    $realImg = $resolveRealImage($m);
+    $realImg = $resolveRealImage($m, 'menu');
     $hargaSatuan = (int) round((float) ($m->harga ?? 0));
     $kalori = $m->kalori ?? null;
     $waktu = $m->estimasi_waktu_masak ?? null;

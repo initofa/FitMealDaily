@@ -79,6 +79,20 @@
     color: #FFFFFF;
   }
 
+  /* ---------- SweetAlert2 ---------- */
+  .swal2-popup.fm-swal-confirm-popup {
+    border-radius: 24px;
+    font-family: 'Plus Jakarta Sans', 'Poppins', system-ui, sans-serif;
+  }
+  .swal2-popup.fm-swal-confirm-popup .swal2-title {
+    font-weight: 800;
+    letter-spacing: -.02em;
+  }
+  .swal2-popup.fm-swal-confirm-popup .swal2-styled {
+    border-radius: 12px;
+    font-weight: 800;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     #dapurPage * {
       animation: none !important;
@@ -102,4 +116,113 @@
         </x-admin.table>
     </x-admin.index-page>
 </div>
+
+@if(session('success') || session('error') || session('warning'))
+@php
+  $fmDapurFlash = json_encode([
+      'success' => session('success'),
+      'error' => session('error'),
+      'warning' => session('warning'),
+  ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+@endphp
+<script type="application/json" id="fmDapurFlashJson">{!! $fmDapurFlash !!}</script>
+@endif
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const page = document.getElementById('dapurPage');
+  if (!page) return;
+
+  function withSwal(cb) {
+    if (typeof window.Swal !== 'undefined') {
+      cb(window.Swal);
+      return;
+    }
+    const existing = document.getElementById('swal2CdnScript');
+    if (existing) {
+      existing.addEventListener('load', () => {
+        if (typeof window.Swal !== 'undefined') cb(window.Swal);
+      }, { once: true });
+      return;
+    }
+    const s = document.createElement('script');
+    s.id = 'swal2CdnScript';
+    s.src = 'https://cdn.jsdelivr.net/npm/sweetalert2@11';
+    s.async = true;
+    s.onload = () => {
+      if (typeof window.Swal !== 'undefined') cb(window.Swal);
+    };
+    document.head.appendChild(s);
+  }
+
+  // Flash Message Laravel -> SweetAlert2
+  const flashEl = document.getElementById('fmDapurFlashJson');
+  if (flashEl) {
+    let flash = {};
+    try { flash = JSON.parse(flashEl.textContent || '{}'); } catch (e) {}
+    const msg = flash.error || flash.warning || flash.success;
+    const icon = flash.error ? 'error' : (flash.warning ? 'warning' : 'success');
+    if (msg) {
+      withSwal((Swal) => {
+        Swal.fire({
+          icon,
+          title: flash.error ? 'Gagal' : (flash.warning ? 'Perhatian' : 'Berhasil'),
+          text: msg,
+          confirmButtonColor: '#136222',
+          background: '#FFFFFF',
+          color: '#1E3322',
+          customClass: { popup: 'fm-swal-confirm-popup' },
+        });
+      });
+    }
+  }
+
+  // Konfirmasi Hapus Akun Dapur via SweetAlert2
+  page.addEventListener('submit', (e) => {
+    const form = e.target.closest('form');
+    if (!form || form.dataset.swalOkFlag === '1') return;
+
+    const methodInput = form.querySelector('input[name="_method"]');
+    const isDelete = (methodInput && methodInput.value.toUpperCase() === 'DELETE') || form.hasAttribute('data-swal-confirm');
+    if (!isDelete) return;
+
+    e.preventDefault();
+    e.stopImmediatePropagation();
+
+    const row = form.closest('tr');
+    const namaDapur = row?.querySelector('[data-label="Nama"]')?.textContent?.trim();
+    const emailDapur = row?.querySelector('[data-label="Email"]')?.textContent?.trim();
+    const labelDapur = namaDapur
+      ? (emailDapur ? `${namaDapur} (${emailDapur})` : namaDapur)
+      : null;
+
+    withSwal((Swal) => {
+      Swal.fire({
+        title: labelDapur ? `Hapus akun dapur ${labelDapur}?` : 'Hapus akun dapur ini?',
+        text: 'Data akun dapur yang dihapus tidak dapat dikembalikan.',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Ya, hapus',
+        cancelButtonText: 'Batal',
+        confirmButtonColor: '#B91C1C',
+        cancelButtonColor: '#6B7280',
+        reverseButtons: true,
+        background: '#FFFFFF',
+        color: '#1E3322',
+        customClass: { popup: 'fm-swal-confirm-popup' },
+      }).then((res) => {
+        if (res.isConfirmed) {
+          form.dataset.swalOkFlag = '1';
+          if (typeof form.requestSubmit === 'function') {
+            form.requestSubmit();
+          } else {
+            form.submit();
+          }
+          setTimeout(() => delete form.dataset.swalOkFlag, 800);
+        }
+      });
+    });
+  }, true);
+});
+</script>
 @endsection
