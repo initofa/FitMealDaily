@@ -12,7 +12,9 @@
   $rawPakets = collect($pakets ?? []);
   $rawMenus = collect($menus ?? $itemMenus ?? (class_exists(\App\Models\Menu::class) ? \App\Models\Menu::latest('id')->get() : []));
 
-  $resolveImg = function ($record) {
+  // Foto disimpan sebagai base64 di database. JANGAN dicetak ke HTML (bisa puluhan MB -> error
+  // FUNCTION_RESPONSE_PAYLOAD_TOO_LARGE di Vercel). Cukup beri URL /gambar/{tipe}/{id}.
+  $resolveImg = function ($record, string $tipe) {
     $raw = $record->gambar_url ?? $record->gambar ?? $record->foto_url ?? $record->foto ?? $record->thumbnail ?? $record->image ?? null;
 
     if (!$raw || !is_string($raw) || trim($raw) === '') {
@@ -20,8 +22,17 @@
     }
 
     $raw = trim($raw);
-    if (\Illuminate\Support\Str::startsWith($raw, ['http://', 'https://', 'data:'])) {
+
+    // URL biasa (mis. Supabase Storage): pakai langsung.
+    if (\Illuminate\Support\Str::startsWith($raw, ['http://', 'https://'])) {
       return $raw;
+    }
+
+    // base64 / data URI: sajikan lewat rute gambar (kecil di HTML, bisa di-cache browser).
+    if (\Illuminate\Support\Str::startsWith($raw, 'data:') || strlen($raw) > 512) {
+      $ver = $record->updated_at ? $record->updated_at->getTimestamp() : null;
+
+      return route('gambar.tampil', array_filter(['tipe' => $tipe, 'id' => $record->id, 'v' => $ver]));
     }
 
     $clean = preg_replace('#^/?(storage|public)/#', '', ltrim($raw, '/'));
@@ -52,7 +63,7 @@
       'hargaUnit' => '/ hari',
       'isPaket' => true,
       'canOrder' => false,
-      'image' => $resolveImg($p),
+      'image' => $resolveImg($p, 'paket'),
       'url' => route('katalog.show', $p),
       'search' => strtolower(($p->nama ?? '') . ' ' . ($p->deskripsi ?? '') . ' ' . $katNama . ' paket ' . ($p->kalori ?? '')),
     ]);
@@ -79,7 +90,7 @@
       'hargaUnit' => $jenis === 'minuman' ? '/ botol' : '/ porsi',
       'isPaket' => false,
       'canOrder' => $canOrder,
-      'image' => $resolveImg($m),
+      'image' => $resolveImg($m, 'menu'),
       'url' => route('katalog.index'),
       'search' => strtolower(($m->nama ?? '') . ' ' . ($m->deskripsi ?? '') . ' ' . $jenis . ' ' . ($m->kalori ?? '')),
     ]);

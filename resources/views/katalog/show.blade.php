@@ -6,15 +6,21 @@
 @include('partials.fp')
 
 @php
-  $resolveImg = function ($record) {
+  // Foto base64 JANGAN dicetak ke HTML (error FUNCTION_RESPONSE_PAYLOAD_TOO_LARGE di Vercel);
+  // cukup beri URL /gambar/{tipe}/{id}.
+  $resolveImg = function ($record, string $tipe) {
     $raw = trim((string) ($record->gambar_url ?? $record->gambar ?? $record->foto_url ?? $record->foto ?? $record->image ?? ''));
     if ($raw === '') return null;
-    if (\Illuminate\Support\Str::startsWith($raw, ['http://', 'https://', 'data:'])) return $raw;
+    if (\Illuminate\Support\Str::startsWith($raw, ['http://', 'https://'])) return $raw;
+    if (\Illuminate\Support\Str::startsWith($raw, 'data:') || strlen($raw) > 512) {
+      $ver = $record->updated_at ? $record->updated_at->getTimestamp() : null;
+      return route('gambar.tampil', array_filter(['tipe' => $tipe, 'id' => $record->id, 'v' => $ver]));
+    }
     $clean = preg_replace('#^/?(storage|public)/#', '', ltrim($raw, '/'));
     if (!file_exists(public_path('storage/' . $clean)) && file_exists(public_path($clean))) return asset($clean);
     return asset('storage/' . $clean);
   };
-  $imgUrl = $resolveImg($paket);
+  $imgUrl = $resolveImg($paket, 'paket');
   $kategori = $paket->kategori->nama ?? 'Paket Diet';
   $gratisKm = config('fitmeal.gratis_km', 5);
 
@@ -188,7 +194,7 @@
         <h2 class="fm-det-sec">Menu di dalam paket <small>{{ count($paket->menus) }} menu</small></h2>
         <ul class="fm-det-list">
           @forelse($paket->menus as $m)
-            @php $mImg = $resolveImg($m); @endphp
+            @php $mImg = $resolveImg($m, 'menu'); @endphp
             <li style="--i: {{ min($loop->index, 8) }}">
               <button type="button" class="fm-det-item" data-menu="menu-dlg-{{ $loop->index }}">
                 <span class="fm-det-thumb">
