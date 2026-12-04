@@ -10,13 +10,58 @@ use App\Http\Controllers\Pelanggan;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\StrukController;
 use App\Http\Middleware\EnsureAccountActive;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
 use Spatie\Permission\Middleware\RoleMiddleware;
 
 /* ---------- Publik ---------- */
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/katalog', [Pelanggan\KatalogController::class, 'index'])->name('katalog.index');
 Route::get('/paket/{paket}', [Pelanggan\KatalogController::class, 'show'])->name('katalog.show');
+
+Route::get('/gambar/{tipe}/{id}', function (string $tipe, int $id) {
+    $table = match ($tipe) {
+        'paket' => 'pakets',
+        'menu' => 'menus',
+        default => abort(404),
+    };
+
+    if (!Schema::hasTable($table)) {
+        abort(404);
+    }
+
+    $cols = Schema::getColumnListing($table);
+    $imgCol = collect(['gambar_url', 'gambar', 'foto_url', 'foto', 'foto_menu', 'thumbnail', 'image'])
+        ->first(fn ($c) => in_array($c, $cols, true));
+
+    if (!$imgCol) {
+        abort(404);
+    }
+
+    $raw = DB::table($table)->where('id', $id)->value($imgCol);
+    if (!$raw || !is_string($raw)) {
+        abort(404);
+    }
+
+    $mime = 'image/jpeg';
+    $base64 = trim($raw);
+
+    if (preg_match('#^data:(image/[a-zA-Z0-9.+-]+);base64,(.*)$#s', $base64, $m)) {
+        $mime = $m[1];
+        $base64 = $m[2];
+    }
+
+    $binary = base64_decode($base64, true);
+    if ($binary === false) {
+        abort(404);
+    }
+
+    return response($binary, 200, [
+        'Content-Type' => $mime,
+        'Cache-Control' => 'public, max-age=86400',
+    ]);
+})->whereNumber('id')->name('gambar.tampil');
 
 // Arahkan sesuai role setelah login (dipakai oleh login biasa & Google).
 Route::get('/dashboard', function () {

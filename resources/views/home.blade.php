@@ -1734,27 +1734,61 @@
 
 @section('content')
 @php
-  $f = config('fitmeal');
+  $f = config('fitmeal') ?? [];
   $wa = preg_replace('/\D/', '', $f['wa'] ?? '6281999925324');
   $namaLokasi = 'SPPG Dapur Ningrat Kemayoran Bangkalan (Jatim)';
   $alamatFix = 'Jl. KH. Moh. Kholil, Kemayoran, Kec. Bangkalan, Kabupaten Bangkalan, Jawa Timur 69116';
   $qMap = $namaLokasi . ', ' . $alamatFix;
-  $rpMulai = isset($mulai) && $mulai ? \App\Support\Fmt::rp($mulai) : 'Rp 40.000';
+
+  $fmtRp = function ($nominal) {
+    if (class_exists(\App\Support\Fmt::class)) {
+      return \App\Support\Fmt::rp($nominal);
+    }
+    return 'Rp ' . number_format((int) $nominal, 0, ',', '.');
+  };
+
+  $rpMulai = isset($mulai) && $mulai ? $fmtRp($mulai) : 'Rp 40.000';
+  $katalogIndexUrl = \Illuminate\Support\Facades\Route::has('katalog.index')
+    ? route('katalog.index')
+    : url('/katalog');
+  $hasGambarRoute = \Illuminate\Support\Facades\Route::has('gambar.tampil');
 
   $rawPakets = collect($pakets ?? [])->values();
 
-  // PERBAIKAN: kolom foto base64 tidak ikut dimuat ke memori. Bila foto berupa data URI,
-  // nilainya diganti penanda 'data:' saja; gambar aslinya disajikan lewat route gambar.tampil.
-  $rawMenus = collect(
-    $menus
-      ?? $itemMenus
-      ?? (class_exists(\App\Models\Menu::class)
-          ? \App\Models\Menu::selectRaw("id, nama, jenis, deskripsi, kalori, estimasi_waktu_masak, harga, updated_at, CASE WHEN foto LIKE 'data:%' THEN 'data:' ELSE foto END AS foto")
-              ->latest('id')
-              ->limit(18)
-              ->get()
-          : [])
-  )->values();
+  $rawMenus = collect($menus ?? $itemMenus ?? [])->values();
+  if ($rawMenus->isEmpty() && !isset($menus) && !isset($itemMenus) && class_exists(\App\Models\Menu::class)) {
+    try {
+      $menuModel = new \App\Models\Menu();
+      $menuTable = $menuModel->getTable();
+      $cols = \Illuminate\Support\Facades\Schema::getColumnListing($menuTable);
+
+      if (!empty($cols)) {
+        $wantedCols = array_intersect(
+          ['id', 'nama', 'jenis', 'deskripsi', 'kalori', 'estimasi_waktu_masak', 'harga', 'updated_at'],
+          $cols
+        );
+        $imgCols = array_intersect(
+          ['gambar_url', 'gambar', 'foto_url', 'foto', 'foto_menu', 'thumbnail', 'image'],
+          $cols
+        );
+
+        $selectParts = $wantedCols;
+        foreach ($imgCols as $ic) {
+          $selectParts[] = "CASE WHEN {$ic} LIKE 'data:%' OR LENGTH(COALESCE({$ic}, '')) > 512 THEN 'data:' ELSE {$ic} END AS {$ic}";
+        }
+
+        if (!empty($selectParts)) {
+          $query = \App\Models\Menu::selectRaw(implode(', ', $selectParts));
+          if (in_array('id', $cols, true)) {
+            $query->latest('id');
+          }
+          $rawMenus = $query->limit(18)->get()->values();
+        }
+      }
+    } catch (\Throwable $e) {
+      $rawMenus = collect();
+    }
+  }
 
   $rawDiskons = collect($diskons ?? $promos ?? $discounts ?? [])->filter(function ($d) {
     if (is_array($d)) {
@@ -1786,21 +1820,28 @@
     if ($persen) {
       $discountLabelText = 'Dapatkan Diskon ' . rtrim(rtrim((string) $persen, '0'), '.') . '%';
     } elseif ($nominal) {
-      $discountLabelText = 'Dapatkan Diskon ' . \App\Support\Fmt::rp((int) $nominal);
+      $discountLabelText = 'Dapatkan Diskon ' . $fmtRp((int) $nominal);
     }
   }
 
-  // PERBAIKAN: $tipe = 'paket' atau 'menu'. Foto base64 TIDAK lagi ditanam di HTML,
-  // melainkan dipanggil lewat URL pendek (/gambar/{tipe}/{id}) agar halaman tetap ringan.
-  $resolveRealImage = function ($record, string $tipe = 'menu') {
-    $raw = $record->gambar_url
-      ?? $record->gambar
-      ?? $record->foto_url
-      ?? $record->foto
-      ?? $record->foto_menu
-      ?? $record->thumbnail
-      ?? $record->image
-      ?? null;
+  $isBase64Payload = function (string $val): bool {
+    if (stripos($val, 'data:') === 0) {
+      return true;
+    }
+    if (strlen($val) > 512) {
+      return true;
+    }
+    return (bool) preg_match('#^(/9j/|iVBORw0KGgo|R0lGOD|UklGR)#', $val);
+  };
+
+  $resolveRealImage = function ($record, string $tipe = 'menu') use ($hasGambarRoute, $isBase64Payload) {
+    if (!$record) {
+      return null;
+    }
+
+    $raw = is_array($record)
+      ? ($record['gambar_url'] ?? $record['gambar'] ?? $record['foto_url'] ?? $record['foto'] ?? $record['foto_menu'] ?? $record['thumbnail'] ?? $record['image'] ?? null)
+      : ($record->gambar_url ?? $record->gambar ?? $record->foto_url ?? $record->foto ?? $record->foto_menu ?? $record->thumbnail ?? $record->image ?? null);
 
     if (!$raw || !is_string($raw) || trim($raw) === '') {
       return null;
@@ -1808,12 +1849,25 @@
 
     $raw = trim($raw);
 
-    if (\Illuminate\Support\Str::startsWith($raw, 'data:')) {
-      $recId = $record->id ?? null;
-      if (!$recId) {
+    if ($isBase64Payload($raw)) {
+      $recId = is_array($record) ? ($record['id'] ?? null) : ($record->id ?? null);
+      if (!$recId || !$hasGambarRoute) {
         return null;
       }
-      $ver = optional($record->updated_at ?? null)->timestamp;
+
+      $updatedAt = is_array($record) ? ($record['updated_at'] ?? null) : ($record->updated_at ?? null);
+      $ver = null;
+      if (!empty($updatedAt)) {
+        if ($updatedAt instanceof \DateTimeInterface) {
+          $ver = $updatedAt->getTimestamp();
+        } elseif (is_numeric($updatedAt)) {
+          $ver = (int) $updatedAt;
+        } else {
+          $ts = strtotime((string) $updatedAt);
+          $ver = $ts !== false ? $ts : null;
+        }
+      }
+
       return route('gambar.tampil', array_filter([
         'tipe' => $tipe,
         'id' => $recId,
@@ -1826,6 +1880,10 @@
     }
 
     $clean = preg_replace('#^/?(storage|public)/#', '', ltrim($raw, '/'));
+
+    if ($clean === '' || strlen($clean) > 512 || str_contains($clean, "\0")) {
+      return null;
+    }
 
     if (file_exists(public_path('storage/' . $clean))) {
       return asset('storage/' . $clean);
@@ -1866,7 +1924,7 @@
     if (!empty($p->diskon_persen)) {
       $itemDiscountText = 'Dapatkan Diskon ' . rtrim(rtrim((string) $p->diskon_persen, '0'), '.') . '%';
     } elseif (!empty($p->potongan_harga)) {
-      $itemDiscountText = 'Dapatkan Diskon ' . \App\Support\Fmt::rp((int) $p->potongan_harga);
+      $itemDiscountText = 'Dapatkan Diskon ' . $fmtRp((int) $p->potongan_harga);
     }
 
     $realImg = $resolveRealImage($p, 'paket');
@@ -1881,6 +1939,10 @@
       $itemDiscountText,
     ]));
 
+    $paketUrl = (isset($p->id) && \Illuminate\Support\Facades\Route::has('katalog.show'))
+      ? route('katalog.show', $p)
+      : $katalogIndexUrl;
+
     $paketItems[] = [
       'id' => 'paket-' . ($p->id ?? $seqIdx),
       'name' => $p->nama ?? 'Paket Diet FitMeal',
@@ -1889,12 +1951,12 @@
       'catLabel' => (is_string($katNama) ? $katNama : 'Paket Diet') . ($kalori ? ' · ' . $kalori . ' kkal' : ''),
       'rate' => $hargaHari,
       'description' => \Illuminate\Support\Str::limit($p->deskripsi ?? 'Santapan diet harian bergizi seimbang disiapkan segar.', 220),
-      'price' => \App\Support\Fmt::rp($hargaHari) . ' / hari',
+      'price' => $fmtRp($hargaHari) . ' / hari',
       'tier' => ($seqIdx % 5) + 1,
       'image' => $realImg,
       'has_discount' => $itemHasDiscount,
       'discount_text' => $itemDiscountText,
-      'url' => isset($p->id) ? route('katalog.show', $p) : route('katalog.index'),
+      'url' => $paketUrl,
       'ctaText' => 'Pesan Paket →',
       'details' => $details,
     ];
@@ -1935,19 +1997,20 @@
       'rate' => $hargaSatuan,
       'description' => \Illuminate\Support\Str::limit($m->deskripsi ?: ('Menu ' . strtolower($typeLabel) . ' diet sehat yang diracik segar dengan takaran nutrisi terukur.'), 220),
       'price' => $hargaSatuan > 0
-        ? (\App\Support\Fmt::rp($hargaSatuan) . ($jenis === 'minuman' ? ' / botol' : ' / porsi'))
+        ? ($fmtRp($hargaSatuan) . ($jenis === 'minuman' ? ' / botol' : ' / porsi'))
         : 'Menu Paket',
       'tier' => ($seqIdx % 5) + 1,
       'image' => $realImg,
       'has_discount' => false,
       'discount_text' => null,
-      'url' => route('katalog.index'),
+      'url' => $katalogIndexUrl,
       'ctaText' => 'Pesan Menu →',
       'details' => $details,
     ];
     $seqIdx++;
   }
 
+  unset($rawPakets, $rawMenus);
   $firstPaket = $showcaseItems[0] ?? null;
 @endphp
 
@@ -2173,6 +2236,7 @@
                         src="{{ $cp['image'] }}"
                         alt="{{ $cp['name'] }}"
                         loading="lazy"
+                        decoding="async"
                         onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='grid';"
                       >
                       <span class="paket-thumb-item-fallback" style="display:none;">{{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($cp['name'], 0, 2)) }}</span>
@@ -2191,7 +2255,7 @@
               <div class="paket-hero-plate-stage" id="showcasePlateStage">
                 <div class="paket-plate-slide" data-active-slide>
                   @if(!empty($firstPaket['image']))
-                    <img class="paket-hero-plate-img" src="{{ $firstPaket['image'] }}" alt="{{ $firstPaket['name'] }}" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='grid';">
+                    <img class="paket-hero-plate-img" src="{{ $firstPaket['image'] }}" alt="{{ $firstPaket['name'] }}" decoding="async" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='grid';">
                     <div class="paket-hero-plate-empty" style="display:none;">{{ $firstPaket['name'] }}</div>
                   @else
                     <div class="paket-hero-plate-empty">{{ $firstPaket['name'] }}</div>
@@ -2218,7 +2282,7 @@
           <p>Belum ada item pada kategori ini, tapi kamu tetap bisa jelajahi semua pilihan menu atau buka katalog lengkap.</p>
           <div style="margin-top:18px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
             <button type="button" class="btn btn-line" id="resetFilterAllBtn">Tampilkan Semua</button>
-            <a href="{{ route('katalog.index') }}" class="btn btn-primary">Buka Katalog Lengkap →</a>
+            <a href="{{ $katalogIndexUrl }}" class="btn btn-primary">Buka Katalog Lengkap →</a>
           </div>
         </div>
       @else
@@ -2235,7 +2299,7 @@
       @endif
 
       <div data-reveal style="--reveal-delay: 140ms;text-align:center;margin-top:28px;">
-        <a href="{{ route('katalog.index') }}" class="btn btn-primary btn-xl">Lihat Semua Katalog →</a>
+        <a href="{{ $katalogIndexUrl }}" class="btn btn-primary btn-xl">Lihat Semua Katalog →</a>
       </div>
     </div>
   </section>
@@ -2412,7 +2476,7 @@
         <ul id="conv-dlg-details" class="conv-dlg-chips"></ul>
         <div class="conv-dlg-foot">
           <p id="conv-dlg-price" class="conv-dlg-price num"></p>
-          <a id="conv-dlg-cta" href="{{ route('katalog.index') }}" class="btn btn-accent">Pesan Sekarang</a>
+          <a id="conv-dlg-cta" href="{{ $katalogIndexUrl }}" class="btn btn-accent">Pesan Sekarang</a>
         </div>
       </div>
     </div>
@@ -2615,7 +2679,7 @@
         el.className = "tunnel-card";
         el.style.zIndex = String(i + 1);
         const mediaHtml = item.image
-          ? `<img src="${item.image}" alt="${item.name}" draggable="false" loading="eager" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='grid';" /><div class="paket-hero-plate-empty" style="display:none;">${item.name}</div>`
+          ? `<img src="${item.image}" alt="${item.name}" draggable="false" loading="eager" decoding="async" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='grid';" /><div class="paket-hero-plate-empty" style="display:none;">${item.name}</div>`
           : `<div class="paket-hero-plate-empty">${item.name}</div>`;
         el.innerHTML = `
           ${mediaHtml}
@@ -2820,6 +2884,7 @@
         img.className = "paket-hero-plate-img";
         img.src = item.image;
         img.alt = item.name || "";
+        img.decoding = "async";
 
         const fallback = document.createElement("div");
         fallback.className = "paket-hero-plate-empty";
@@ -3069,7 +3134,7 @@
         btn.setAttribute("aria-label", `${item.name}, ${item.price}`);
         btn.setAttribute("aria-haspopup", "dialog");
         const dishMedia = item.image
-          ? `<img src="${item.image}" alt="" draggable="false" class="conv-plate-img" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='grid';"><span class="conv-plate-placeholder" style="display:none;">${(item.name || "FM").slice(0, 2).toUpperCase()}</span>`
+          ? `<img src="${item.image}" alt="" draggable="false" loading="lazy" decoding="async" class="conv-plate-img" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='grid';"><span class="conv-plate-placeholder" style="display:none;">${(item.name || "FM").slice(0, 2).toUpperCase()}</span>`
           : `<span class="conv-plate-placeholder">${(item.name || "FM").slice(0, 2).toUpperCase()}</span>`;
         btn.innerHTML = `
           <span class="conv-plate-shadow" aria-hidden="true"><span data-shadow></span></span>

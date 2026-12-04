@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="theme-color" content="#244B3C">
+    <meta name="theme-color" content="{{ auth()->check() && auth()->user()->isAdmin() ? '#F2F8F3' : '#244B3C' }}">
     <title>@yield('title', 'Beranda') - {{ config('fitmeal.nama', 'FitMeal Daily') }}</title>
     <link rel="icon" type="image/png" href="{{ asset('images/favicon.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -563,6 +563,159 @@
     </style>
     @stack('styles')
     @stack('head')
+
+    {{-- Override paling akhir di <head> agar menang atas fitmeal.css, fitmeal-ui.css, dan @stack('head') --}}
+    <style id="fmAdminMobileOverride">
+        @media (max-width: 1023px) {
+
+            /* ===== Tombol burger: hijau, mengambang ===== */
+            html body.is-admin .admin > .admin-top {
+                position: fixed !important;
+                top: calc(14px + env(safe-area-inset-top, 0px)) !important;
+                left: 14px !important;
+                right: auto !important;
+                bottom: auto !important;
+                width: auto !important;
+                height: auto !important;
+                min-height: 0 !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                background: none !important;
+                background-color: transparent !important;
+                background-image: none !important;
+                border: 0 !important;
+                box-shadow: none !important;
+                display: block !important;
+                z-index: 90 !important;
+                pointer-events: none !important;
+                transition: opacity .15s ease;
+            }
+
+            html body.is-admin .admin-top .brand,
+            html body.is-admin .admin-top a {
+                display: none !important;
+            }
+
+            html body.is-admin .admin-top button {
+                pointer-events: auto !important;
+                width: 44px !important;
+                height: 44px !important;
+                min-width: 44px !important;
+                min-height: 44px !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                border-radius: 13px !important;
+                background: #136222 !important;
+                background-color: #136222 !important;
+                color: #fbf4e4 !important;
+                border: 0 !important;
+                box-shadow: 0 8px 22px rgba(7, 38, 13, 0.28) !important;
+                display: inline-flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                transition: transform 0.16s ease, background 0.18s ease !important;
+            }
+
+            html body.is-admin .admin-top button:active {
+                transform: scale(0.95) !important;
+            }
+
+            html body.is-admin .admin-top button svg {
+                color: #fbf4e4 !important;
+                stroke: #fbf4e4 !important;
+            }
+
+            /* Sembunyikan burger saat sidebar terbuka, supaya tidak menutupi logo */
+            html body.is-admin .admin:has(#side.open) > .admin-top {
+                opacity: 0 !important;
+                visibility: hidden !important;
+            }
+
+            html body.is-admin .admin > .main,
+            html body.is-admin .admin .main {
+                padding-top: calc(68px + env(safe-area-inset-top, 0px)) !important;
+            }
+
+            /* ===== Menu aktif: tab cream seperti desktop =====
+- ujung kiri bulat membungkus icon
+- memanjang sampai tepi kanan panel
+- sudut cekung (inverted corner) di atas & bawah tepi kanan
+- icon di dalamnya lingkaran kuning */
+            html body.is-admin #side nav a.on {
+                position: relative !important;
+                background: #fbf4e4 !important;
+                background-color: #fbf4e4 !important;
+                background-image: none !important;
+                box-shadow: none !important;
+                color: #136222 !important;
+                border-radius: 999px 0 0 999px !important;
+                /* tarik tab sampai tepi kanan panel (sesuaikan 18px dengan padding kanan nav) */
+                margin-right: -18px !important;
+                padding-right: 18px !important;
+                overflow: visible !important;
+            }
+
+            /* Lengkung cekung ATAS di tepi kanan */
+            html body.is-admin #side nav a.on::before {
+                content: "" !important;
+                display: block !important;
+                position: absolute !important;
+                right: 0 !important;
+                top: -18px !important;
+                width: 18px !important;
+                height: 18px !important;
+                background: radial-gradient(circle at 0 0, transparent 17.5px, #fbf4e4 18px) !important;
+                pointer-events: none !important;
+            }
+
+            /* Lengkung cekung BAWAH di tepi kanan */
+            html body.is-admin #side nav a.on::after {
+                content: "" !important;
+                display: block !important;
+                position: absolute !important;
+                right: 0 !important;
+                top: 100% !important;
+                bottom: auto !important;
+                width: 18px !important;
+                height: 18px !important;
+                background: radial-gradient(circle at 0 100%, transparent 17.5px, #fbf4e4 18px) !important;
+                pointer-events: none !important;
+            }
+
+            /* Icon: lingkaran sempurna */
+            html body.is-admin #side nav a .ico {
+                flex: 0 0 36px !important;
+                width: 36px !important;
+                height: 36px !important;
+                min-width: 36px !important;
+                max-width: 36px !important;
+                aspect-ratio: 1 / 1 !important;
+                padding: 0 !important;
+                border-radius: 50% !important;
+                display: inline-flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+            }
+
+            /* Lingkaran kuning di dalam tab cream */
+            html body.is-admin #side nav a.on .ico {
+                background: #f7bd53 !important;
+                background-color: #f7bd53 !important;
+                color: #136222 !important;
+                box-shadow: none !important;
+            }
+
+            html body.is-admin #side nav a.on .ico svg {
+                color: #136222 !important;
+                stroke: #136222 !important;
+            }
+
+            html body.is-admin #side nav a.on .lbl {
+                color: #136222 !important;
+                font-weight: 700 !important;
+            }
+        }
+    </style>
 </head>
 @php
     $user        = auth()->user();
@@ -614,8 +767,7 @@
     @endphp
     <div class="admin">
         <div class="admin-top noprint">
-            <button type="button" aria-label="Buka menu" onclick="document.getElementById('side').classList.add('open');document.getElementById('scrim').hidden=false"><x-icon name="menu" :size="24" /></button>
-            <a href="{{ route('admin.dashboard') }}" class="brand"><img src="{{ asset('images/logo-96.png') }}" alt=""><span>{{ config('fitmeal.nama') }}</span></a>
+            <button type="button" aria-label="Buka menu" onclick="document.getElementById('side').classList.add('open');document.getElementById('scrim').hidden=false"><x-icon name="menu" :size="22" /></button>
         </div>
         <div id="scrim" class="scrim noprint" hidden onclick="this.hidden=true;document.getElementById('side').classList.remove('open')"></div>
 
