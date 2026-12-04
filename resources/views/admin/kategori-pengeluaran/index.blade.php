@@ -178,7 +178,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Konfirmasi Hapus Kategori Pengeluaran via SweetAlert2
   page.addEventListener('submit', (e) => {
     const form = e.target.closest('form');
-    if (!form || form.dataset.swalOkFlag === '1') return;
+    if (!form) return;
 
     const methodInput = form.querySelector('input[name="_method"]');
     const isDelete = (methodInput && methodInput.value.toUpperCase() === 'DELETE') || form.hasAttribute('data-swal-confirm');
@@ -206,13 +206,7 @@ document.addEventListener('DOMContentLoaded', () => {
         customClass: { popup: 'fm-swal-confirm-popup' },
       }).then((res) => {
         if (res.isConfirmed) {
-          form.dataset.swalOkFlag = '1';
-          if (typeof form.requestSubmit === 'function') {
-            form.requestSubmit();
-          } else {
-            form.submit();
-          }
-          setTimeout(() => delete form.dataset.swalOkFlag, 800);
+          HTMLFormElement.prototype.submit.call(form);
         }
       });
     });
