@@ -1742,7 +1742,16 @@
   $rpMulai = isset($mulai) && $mulai ? \App\Support\Fmt::rp($mulai) : 'Rp 40.000';
 
   $rawPakets = collect($pakets ?? [])->values();
-  $rawMenus = collect($menus ?? $itemMenus ?? (class_exists(\App\Models\Menu::class) ? \App\Models\Menu::latest('id')->get() : []))->values();
+  $rawMenus = collect(
+    $menus
+      ?? $itemMenus
+      ?? (class_exists(\App\Models\Menu::class)
+          ? \App\Models\Menu::select(['id', 'nama', 'jenis', 'deskripsi', 'kalori', 'estimasi_waktu_masak', 'harga', 'foto'])
+              ->latest('id')
+              ->limit(18)
+              ->get()
+          : [])
+  )->values();
 
   $rawDiskons = collect($diskons ?? $promos ?? $discounts ?? [])->filter(function ($d) {
     if (is_array($d)) {
@@ -1794,17 +1803,17 @@
 
     $raw = trim($raw);
 
-    if (\Illuminate\Support\Str::startsWith($raw, ['http://', 'https://', 'data:'])) {
+    if (\Illuminate\Support\Str::startsWith($raw, 'data:')) {
+      return strlen($raw) <= 45000 ? $raw : null;
+    }
+
+    if (\Illuminate\Support\Str::startsWith($raw, ['http://', 'https://'])) {
       return $raw;
     }
 
     $clean = preg_replace('#^/?(storage|public)/#', '', ltrim($raw, '/'));
 
     if (file_exists(public_path('storage/' . $clean))) {
-      return asset('storage/' . $clean);
-    }
-
-    if (\Illuminate\Support\Facades\Storage::disk('public')->exists($clean)) {
       return asset('storage/' . $clean);
     }
 
@@ -1818,6 +1827,11 @@
 
     if (file_exists(public_path('uploads/' . $clean))) {
       return asset('uploads/' . $clean);
+    }
+
+    $s3Base = rtrim((string) config('filesystems.disks.s3.url', env('AWS_URL', '')), '/');
+    if ($s3Base !== '' && config('filesystems.default') === 's3') {
+      return $s3Base . '/' . $clean;
     }
 
     return asset('storage/' . $clean);
@@ -1860,7 +1874,7 @@
       'typeLabel' => 'Paket',
       'catLabel' => (is_string($katNama) ? $katNama : 'Paket Diet') . ($kalori ? ' · ' . $kalori . ' kkal' : ''),
       'rate' => $hargaHari,
-      'description' => $p->deskripsi ?? 'Santapan diet harian bergizi seimbang disiapkan segar.',
+      'description' => \Illuminate\Support\Str::limit($p->deskripsi ?? 'Santapan diet harian bergizi seimbang disiapkan segar.', 220),
       'price' => \App\Support\Fmt::rp($hargaHari) . ' / hari',
       'tier' => ($seqIdx % 5) + 1,
       'image' => $realImg,
@@ -1905,7 +1919,7 @@
       'typeLabel' => $typeLabel,
       'catLabel' => count($subInfo) ? implode(' · ', $subInfo) : ('Menu ' . $typeLabel . ' Sehat'),
       'rate' => $hargaSatuan,
-      'description' => $m->deskripsi ?: ('Menu ' . strtolower($typeLabel) . ' diet sehat yang diracik segar dengan takaran nutrisi terukur.'),
+      'description' => \Illuminate\Support\Str::limit($m->deskripsi ?: ('Menu ' . strtolower($typeLabel) . ' diet sehat yang diracik segar dengan takaran nutrisi terukur.'), 220),
       'price' => $hargaSatuan > 0
         ? (\App\Support\Fmt::rp($hargaSatuan) . ($jenis === 'minuman' ? ' / botol' : ' / porsi'))
         : 'Menu Paket',
