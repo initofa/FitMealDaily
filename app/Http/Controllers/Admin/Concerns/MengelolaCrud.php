@@ -2,29 +2,24 @@
 
 namespace App\Http\Controllers\Admin\Concerns;
 
+use App\Support\Fmt;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 
 /** Pembantu kecil untuk controller master data: unggah berkas dan hapus aman. */
 trait MengelolaCrud
 {
-    /** Simpan berkas unggahan ke disk public dan hapus berkas lama. Mengembalikan path baru. */
+    /** Simpan gambar/berkas sebagai data URI base64 di database (aman di Vercel read-only). */
     protected function simpanBerkas(Request $request, string $field, string $folder, ?string $lama = null): string
     {
-        $path = $request->file($field)->store($folder, 'public');
-        $this->hapusBerkas($lama);
-
-        return $path;
+        return Fmt::simpanUnggahan($request->file($field));
     }
 
     protected function hapusBerkas(?string $path): void
     {
-        if ($path) {
-            Storage::disk('public')->delete($path);
-        }
+        // Tidak ada file fisik yang perlu dihapus karena gambar tersimpan di database.
     }
 
     /** Hapus data; bila masih dipakai tabel lain (foreign key) tampilkan pesan, bukan error. */

@@ -369,7 +369,7 @@
   $rawImg = trim((string) ($paket->gambar_url ?? $paket->gambar ?? $paket->foto_url ?? $paket->foto ?? $paket->image ?? ''));
   $paketImg = null;
   if ($rawImg !== '') {
-    if (\Illuminate\Support\Str::startsWith($rawImg, ['http://', 'https://'])) {
+    if (\Illuminate\Support\Str::startsWith($rawImg, ['http://', 'https://', 'data:'])) {
       $paketImg = $rawImg;
     } else {
       $cleanImg = preg_replace('#^/?(storage|public)/#', '', ltrim($rawImg, '/'));

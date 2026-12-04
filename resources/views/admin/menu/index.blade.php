@@ -769,9 +769,10 @@
             style="--r:{{ $idx % 12 }}"
           >
             <div class="fm-mnu-media">
-              @if(!empty($item->gambar_url))
+              @php $menuFoto = $item->foto_url ?? $item->gambar_url ?? null; @endphp
+              @if(!empty($menuFoto))
                 <img
-                  src="{{ $item->gambar_url }}"
+                  src="{{ $menuFoto }}"
                   alt="{{ $item->nama }}"
                   class="fm-mnu-card-img"
                   loading="lazy"

@@ -364,7 +364,7 @@
       tanggalEl.textContent = btn.dataset.buktiTanggal || '-';
       kategoriEl.textContent = btn.dataset.buktiKategori || '-';
 
-      const isPdf = /\.pdf(\?.*)?$/i.test(src);
+      const isPdf = /^data:application\/pdf;/i.test(src) || /\.pdf(\?.*)?$/i.test(src);
       if (isPdf) {
         imgEl.hidden = true;
         imgEl.src = '';

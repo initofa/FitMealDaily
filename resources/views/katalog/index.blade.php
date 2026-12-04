@@ -20,7 +20,7 @@
     }
 
     $raw = trim($raw);
-    if (\Illuminate\Support\Str::startsWith($raw, ['http://', 'https://'])) {
+    if (\Illuminate\Support\Str::startsWith($raw, ['http://', 'https://', 'data:'])) {
       return $raw;
     }
 

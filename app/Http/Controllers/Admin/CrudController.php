@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\Fmt;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\HtmlString;
 
 /**
@@ -110,12 +110,6 @@ abstract class CrudController extends Controller
             return back()->with('error', 'Data tidak dapat dihapus karena masih dipakai data lain.');
         }
 
-        foreach ($this->fields() as $name => $f) {
-            if (in_array($f['type'], ['image', 'file'], true) && $item->{$name}) {
-                Storage::disk('public')->delete($item->{$name});
-            }
-        }
-
         return back()->with('success', 'Data berhasil dihapus.');
     }
 
@@ -142,10 +136,7 @@ abstract class CrudController extends Controller
                 case 'image':
                 case 'file':
                     if ($request->hasFile($name)) {
-                        $data[$name] = $request->file($name)->store($f['dir'] ?? 'uploads', 'public');
-                        if ($existing && $existing->{$name}) {
-                            Storage::disk('public')->delete($existing->{$name});
-                        }
+                        $data[$name] = Fmt::simpanUnggahan($request->file($name));
                     }
                     break;
                 default:

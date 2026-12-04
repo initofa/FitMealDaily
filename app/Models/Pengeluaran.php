@@ -2,9 +2,9 @@
 
 namespace App\Models;
 
+use App\Support\Fmt;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Storage;
 
 class Pengeluaran extends Model
 {
@@ -26,7 +26,7 @@ class Pengeluaran extends Model
 
     public function getBuktiUrlAttribute(): ?string
     {
-        return $this->bukti ? Storage::disk('public')->url($this->bukti) : null;
+        return Fmt::urlBerkas($this->bukti);
     }
 
     /** Pencarian sederhana pada kolom teks (Modul 2: query scope). */

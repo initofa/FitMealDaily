@@ -2,9 +2,9 @@
 
 namespace App\Models;
 
+use App\Support\Fmt;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Storage;
 
 class PaketDiet extends Model
 {
@@ -31,7 +31,7 @@ class PaketDiet extends Model
 
     public function getGambarUrlAttribute(): ?string
     {
-        return $this->gambar ? Storage::disk('public')->url($this->gambar) : null;
+        return Fmt::urlBerkas($this->gambar);
     }
 
     /** Pencarian sederhana pada kolom teks (Modul 2: query scope). */

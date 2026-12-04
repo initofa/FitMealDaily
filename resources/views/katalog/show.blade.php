@@ -9,7 +9,7 @@
   $resolveImg = function ($record) {
     $raw = trim((string) ($record->gambar_url ?? $record->gambar ?? $record->foto_url ?? $record->foto ?? $record->image ?? ''));
     if ($raw === '') return null;
-    if (\Illuminate\Support\Str::startsWith($raw, ['http://', 'https://'])) return $raw;
+    if (\Illuminate\Support\Str::startsWith($raw, ['http://', 'https://', 'data:'])) return $raw;
     $clean = preg_replace('#^/?(storage|public)/#', '', ltrim($raw, '/'));
     if (!file_exists(public_path('storage/' . $clean)) && file_exists(public_path($clean))) return asset($clean);
     return asset('storage/' . $clean);

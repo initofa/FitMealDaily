@@ -2,9 +2,9 @@
 
 namespace App\Models;
 
+use App\Support\Fmt;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Storage;
 
 class Menu extends Model
 {
@@ -48,7 +48,7 @@ class Menu extends Model
 
     public function getFotoUrlAttribute(): ?string
     {
-        return $this->foto ? Storage::disk('public')->url($this->foto) : null;
+        return Fmt::urlBerkas($this->foto);
     }
 
     public function getLabelJenisAttribute(): string
